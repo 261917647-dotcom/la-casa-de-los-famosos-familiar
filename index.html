@@ -2276,6 +2276,7 @@
                               <button type="button" onclick="crownPlayerByHost('${p.id}')" class="${btn}">🏆 Coronar</button>
                               `}
                             <button type="button" onclick="editPlayerByHost('${p.id}')" class="${btn}">✏️ Editar</button>
+                            <label class="${btn} inline-block">📸 Foto<input type="file" accept="image/*" class="sr-only" onchange="editPlayerPhotoByHost('${p.id}', event)" /></label>
                           </div>
                         </div>`;
                       }).join('')
@@ -2611,6 +2612,26 @@
         saveLocalState();
         broadcastSnapshot();
         renderEverything();
+      };
+
+      window.editPlayerPhotoByHost = function (playerId, evt) {
+        const p = players.find((item) => item.id === playerId);
+        const file = evt && evt.target && evt.target.files && evt.target.files[0];
+        if (!p || !file) return;
+        const reader = new FileReader();
+        reader.onload = async function (e) {
+          const rawUrl = e.target && e.target.result ? String(e.target.result) : '';
+          const compressed = await compressPhotoDataUrl(rawUrl, 96, 0.72);
+          p.photo = compressed || rawUrl;
+          p.updatedAt = Date.now();
+          savePlayerPhotoToVault(p.id, p.photo);
+          saveLocalState();
+          renderEverything();
+          await broadcastSinglePlayer(p);
+          await broadcastSnapshot();
+          showToast(`📸 Foto de ${p.name} sincronizada en todos los celulares.`, 'success');
+        };
+        reader.readAsDataURL(file);
       };
 
       window.restoreEliminatedPlayer = function (playerId) {
