@@ -2212,70 +2212,68 @@
               <p class="text-xs text-slate-300">Escribe un mensaje y se escuchará con la voz de La Jefa en los celulares de los habitantes. Cada habitante debe tocar una vez «Activar voz de La Jefa» en su celular para que su teléfono permita el audio.</p>
               <textarea id="jefaSayInput" rows="3" maxlength="280" placeholder="Ejemplo: Habitantes, atención. Esta noche nadie duerme tranquilo." class="w-full px-4 py-3 rounded-2xl bg-black/50 border border-white/15 text-sm text-white" oninput="jefaSayDraft=this.value">${escapeHtml(jefaSayDraft)}</textarea>
               <button type="button" onclick="sendJefaSay()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-400 text-black font-black text-sm cursor-pointer">📣 Decirlo con la voz de La Jefa</button>
+              <p class="text-xs text-slate-200 font-bold">Frases rápidas con la voz de La Jefa que te gustó:</p>
+              <div class="flex flex-wrap gap-2">
+                ${[
+                  'Habitantes, atención. Soy La Jefa.',
+                  'Habitantes, atención. Esta noche nadie duerme tranquilo.',
+                  'Habitantes, el confesionario está abierto. Es hora de nominar.',
+                  'Habitantes, atención. La gala comienza en unos minutos. Prepárense.',
+                  'Habitantes, prepárense para la Prueba de la Semana.',
+                  'Habitantes, atención. Hay una sorpresa para la casa.',
+                  'Silencio, habitantes. Escuchen con atención.',
+                  'Habitantes, la placa de nominados ya está definida.',
+                  'Habitantes, uno de ustedes abandonará la casa esta noche.',
+                  'Felicidades, habitantes. Lo hicieron muy bien.',
+                  'A dormir, habitantes. Mañana será un día difícil.',
+                  'Que gane el mejor, habitantes. Buena suerte.'
+                ].map((phrase) => `<button type="button" onclick="sendJefaPreset(this.dataset.phrase)" data-phrase="${escapeHtml(phrase)}" class="px-3 py-2 rounded-xl bg-white/10 border border-amber-400/50 text-xs font-bold text-white cursor-pointer">${escapeHtml(phrase)}</button>`).join('')}
+              </div>
             </div>
 
             <div id="hostDuelCard" class="scroll-mt-44">${renderWeeklyDuelCard('host')}</div>
 
             <!-- Tabla Secreta de Puntos -->
             <div class="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-4">
-              <h3 class="font-display text-xl font-black gold-text">Tabla Secreta de Puntos, Inmunidad y Eliminación (Semana ${roomData.week})</h3>
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                  <thead>
-                    <tr class="border-b border-white/10 text-amber-300 uppercase text-[11px]">
-                      <th class="py-3 px-2">Habitante</th>
-                      <th class="py-3 px-2">Cuarto</th>
-                      <th class="py-3 px-2">Puntos</th>
-                      <th class="py-3 px-2">Estado</th>
-                      <th class="py-3 px-2 text-right">Acciones de La Jefa</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-white/10">
-                    ${
-                      sortedPlayers.length === 0
-                        ? `<tr><td colspan="5" class="py-8 text-center text-slate-400">Aún no hay habitantes registrados en esta sala.</td></tr>`
-                        : sortedPlayers
-                            .map((p) => {
-                              const pts = pointsMap[p.id] || 0;
-                              return `
-                              <tr class="${p.eliminated ? 'opacity-55' : ''}">
-                                <td class="py-3 px-2">
-                                  <div class="flex items-center gap-2.5">
-                                    ${renderAvatar(p, 'w-9 h-9 text-xs')}
-                                    <span class="font-bold text-white">${escapeHtml(p.name)}</span>
-                                  </div>
-                                </td>
-                                <td class="py-3 px-2">${p.room === 'sol' ? '☀️ Sol' : '🌙 Luna'}</td>
-                                <td class="py-3 px-2 font-black text-amber-300 text-sm">${pts} pts</td>
-                                <td class="py-3 px-2">
-                                  ${
-                                    p.eliminated
-                                      ? '<span class="text-rose-300 font-bold">🚪 Eliminado</span>'
-                                      : p.immune
-                                      ? '<span class="text-sky-300 font-bold">🛡️ Inmune</span>'
-                                      : p.nominated
-                                      ? '<span class="text-amber-300 font-bold">⚠️ Nominado</span>'
-                                      : '<span class="text-emerald-300 font-bold">✅ Activo</span>'
-                                  }
-                                </td>
-                                <td class="py-3 px-2 text-right space-x-1">
-                                  ${
-                                    p.eliminated
-                                      ? `<button type="button" onclick="restoreEliminatedPlayer('${p.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 font-bold cursor-pointer">↩️ Reingresar</button>`
-                                      : `
-                                      <button type="button" onclick="togglePlayerImmunity('${p.id}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-200 font-bold cursor-pointer">🛡️</button>
-                                      <button type="button" onclick="togglePlayerNomination('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-200 font-bold cursor-pointer">⚠️</button>
-                                      <button type="button" onclick="eliminatePlayerByHost('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/25 text-rose-200 font-bold cursor-pointer">🚪 Eliminar</button>
-                                    `
-                                  }
-                                </td>
-                              </tr>
-                            `;
-                            })
-                            .join('')
-                    }
-                  </tbody>
-                </table>
+              <h3 class="font-display text-xl font-black gold-text">Tabla Secreta de Puntos · Semana ${roomData.week}</h3>
+              <div class="space-y-3">
+                ${
+                  sortedPlayers.length === 0
+                    ? `<p class="py-8 text-center text-sm text-slate-200">Aún no hay habitantes registrados en esta sala.</p>`
+                    : sortedPlayers.map((p) => {
+                        const pts = pointsMap[p.id] || 0;
+                        const seasonPts = votes.filter((v) => v.targetId === p.id).reduce((sum, v) => sum + (Number(v.points) || 0), 0);
+                        const btn = 'px-3.5 py-2 rounded-full bg-white/5 border border-white/25 text-sm font-bold text-white cursor-pointer';
+                        return `
+                        <div class="rounded-3xl bg-[#14102a] border border-white/15 p-4 space-y-3 ${p.eliminated ? 'opacity-60' : ''}">
+                          <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                              ${renderAvatar(p, 'w-12 h-12 text-sm')}
+                              <div class="min-w-0">
+                                <div class="font-black text-white text-base truncate">${escapeHtml(p.name)} <span class="font-bold text-slate-200 text-sm">${p.room === 'sol' ? '☀️ Sol' : '🌙 Luna'}</span></div>
+                                <div class="text-sm text-slate-200">${p.eliminated ? '🚪 Eliminado' : p.immune ? '🛡️ Inmune' : p.nominated ? '⚠️ En placa (secreto)' : 'En La Casa'}</div>
+                              </div>
+                            </div>
+                            <div class="text-right shrink-0">
+                              <div class="font-black text-amber-300 text-lg">${pts} pts</div>
+                              <div class="text-xs text-slate-200">${seasonPts} en la temporada</div>
+                            </div>
+                          </div>
+                          <div class="flex flex-wrap gap-2">
+                            ${p.eliminated
+                              ? `<button type="button" onclick="restoreEliminatedPlayer('${p.id}')" class="${btn}">↩️ Reingresar</button>`
+                              : `
+                              <button type="button" onclick="togglePlayerImmunity('${p.id}')" class="${btn}">🛡️ Inmunidad</button>
+                              <button type="button" onclick="togglePlayerNomination('${p.id}')" class="${btn}">⚠️ A la placa</button>
+                              <button type="button" onclick="startNominationRevealVideo('${p.id}', null)" class="${btn}">🎙️ Revelar en gala</button>
+                              <button type="button" onclick="eliminatePlayerByHost('${p.id}')" class="px-3.5 py-2 rounded-full bg-rose-950/70 border border-rose-400/60 text-sm font-bold text-white cursor-pointer">🚪 Eliminar</button>
+                              <button type="button" onclick="crownPlayerByHost('${p.id}')" class="${btn}">🏆 Coronar</button>
+                              `}
+                            <button type="button" onclick="editPlayerByHost('${p.id}')" class="${btn}">✏️ Editar</button>
+                          </div>
+                        </div>`;
+                      }).join('')
+                }
               </div>
             </div>
 
@@ -2582,6 +2580,31 @@
         broadcastSnapshot();
         renderEverything();
         showToast(`🚪 ${p.name} ha sido eliminado de La Casa.`, 'warning');
+      };
+
+      window.crownPlayerByHost = function (playerId) {
+        const p = players.find((item) => item.id === playerId);
+        if (!p) return;
+        if (!window.confirm(`¿Coronar a ${p.name} como ganador de La Casa de los Magaña?`)) return;
+        const text = `Habitantes, atención. El ganador de La Casa de los Magaña es ${p.name}. Felicidades, campeón.`;
+        broadcastJefaLine(text);
+        speakJefaText(text);
+        showToast(`🏆 ${p.name} ha sido coronado.`, 'success');
+      };
+
+      window.editPlayerByHost = function (playerId) {
+        const p = players.find((item) => item.id === playerId);
+        if (!p) return;
+        const name = window.prompt('Nombre del habitante:', p.name);
+        if (name === null) return;
+        const clean = name.trim();
+        if (clean) p.name = clean.slice(0, 40);
+        const room = window.prompt('Cuarto: escribe luna o sol', p.room);
+        if (room && ['luna', 'sol'].includes(room.trim().toLowerCase())) p.room = room.trim().toLowerCase();
+        p.updatedAt = Date.now();
+        saveLocalState();
+        broadcastSnapshot();
+        renderEverything();
       };
 
       window.restoreEliminatedPlayer = function (playerId) {
