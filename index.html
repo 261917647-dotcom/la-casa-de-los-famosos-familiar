@@ -469,11 +469,21 @@
       function readRoleFromLocation() {
         try {
           const params = new URLSearchParams(window.location.search);
-          return params.get('role') === 'player' ? 'player' : 'host';
+          const role = params.get('role');
+          if (role === 'player') {
+            try { localStorage.setItem('lcdlf_role', 'player'); } catch (_) {}
+            return 'player';
+          }
+          if (role === 'host' || role === 'jefa') {
+            try { localStorage.removeItem('lcdlf_role'); } catch (_) {}
+            return 'host';
+          }
+          try { return localStorage.getItem('lcdlf_role') === 'player' ? 'player' : 'host'; } catch (_) { return 'host'; }
         } catch (_) {
           return 'host';
         }
       }
+      const isInhabitantPhone = () => initialRole === 'player';
 
       let currentRoomCode = readRoomCodeFromLocation();
       let initialRole = readRoleFromLocation();
@@ -979,6 +989,7 @@
       // NAVEGACIÓN Y CHROME SUPERIOR
       // =========================================================
       window.setView = function (viewName) {
+        if (viewName === 'host' && isInhabitantPhone()) viewName = 'mobile';
         if (viewName !== 'gala') stopGalaDuelSpeech();
         currentView = viewName;
         const stageEl = document.getElementById('viewStage');
@@ -1629,7 +1640,7 @@
             ${item('stage', 'La Casa', '⌂', "setView('stage')")}
             ${item('mobile', 'Confesionario', '🗳️', "setView('mobile')")}
             ${item('gala', 'Gala', '✨', "setView('gala')")}
-            ${item('host', 'La Jefa', '♛', 'openHostPanel()')}
+            ${isInhabitantPhone() ? '' : item('host', 'La Jefa', '♛', 'openHostPanel()')}
           </div>`;
         }
         updateConnectionBar();
