@@ -1835,7 +1835,8 @@
             savePlayerPhotoToVault(linkedPlayer.id, mobileDraftPhoto);
             saveLocalState();
             await broadcastSinglePlayer(linkedPlayer);
-            showToast('📸 Foto actualizada en toda La Casa.', 'success');
+            await broadcastSnapshot();
+            showToast('📸 Foto sincronizada en todos los celulares.', 'success');
           }
           renderEverything();
         };
@@ -1870,6 +1871,7 @@
         saveLocalState();
         renderEverything();
         await broadcastSinglePlayer(newPlayer);
+        await broadcastSnapshot();
         showToast(`🎉 ¡Bienvenido ${newPlayer.name}! Te tocó ${assignedRoom === 'sol' ? '☀️ Cuarto Sol' : '🌙 Cuarto Luna'}.`, 'success');
       };
 
