@@ -1186,6 +1186,7 @@
       };
 
       function speakAsLaJefa(textToSpeak, onFinishCallback = null) {
+        broadcastJefaLine(textToSpeak);
         const tokenAtStart = galaSequenceToken;
         stopGalaDuelSpeech();
         try { window.speechSynthesis?.cancel(); } catch (_) {}
@@ -2335,6 +2336,16 @@
         showToast('🆕 Nuevo juego iniciado desde cero. Todos los habitantes anteriores fueron limpiados.', 'success');
       };
 
+      function broadcastJefaLine(text) {
+        const clean = String(text || '').trim().slice(0, 280);
+        if (!clean || isInhabitantPhone()) return;
+        const say = { id: `say_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, text: clean, ts: Date.now() };
+        heardJefaSayIds.add(say.id);
+        try { localStorage.setItem('lcdlf_last_jefa_say_id', say.id); } catch (_) {}
+        roomData.jefaSay = say;
+        publishCloudMessage({ type: 'jefa_say', say }).catch(() => {});
+      }
+
       window.activateJefaVoice = function () {
         speakJefaText('Habitantes, atención. Soy La Jefa.');
         showToast('🔊 Voz de La Jefa activada en este celular', 'success');
@@ -2856,7 +2867,17 @@
         duelLastSignature = JSON.stringify(roomData.weeklyDuel);
         saveLocalState();
         renderEverything();
-        syncDuelAnnouncements();
+        // Anunciar en todos los celulares: enfrentamientos, ganadores y campeón.
+        try {
+          const beforeKeys = new Set(existing?.tournament ? duelAnnouncementEvents(existing.tournament).map((e) => e.key) : []);
+          const newEvents = duelAnnouncementEvents(roomData.weeklyDuel.tournament).filter((e) => !beforeKeys.has(e.key));
+          newEvents.forEach((event, i) => setTimeout(() => broadcastJefaLine(event.text), i * 4500));
+          if (newEvents.length && currentView === 'gala') {
+            duelManualSpeech = true;
+            duelSpeechQueue = newEvents;
+            playNextDuelAnnouncement();
+          }
+        } catch (_) {}
         await broadcastSnapshot();
       };
     </script>
