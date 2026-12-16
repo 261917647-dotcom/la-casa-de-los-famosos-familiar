@@ -2312,18 +2312,13 @@
             <div class="glass-card rounded-3xl p-5 sm:p-6 border border-purple-400/35 space-y-5">
               <div class="flex items-start justify-between gap-2 flex-wrap">
                 <div>
-                  <span class="text-[10px] font-black uppercase tracking-widest text-purple-300">Control Exclusivo de La Jefa</span>
-                  <h3 class="font-display text-xl font-black gold-text">🎥 Director de Cámara: Videos de Nominación y Eliminación</h3>
-                  <p class="text-xs text-slate-400 mt-0.5">Solo tú puedes activar estos videos. Al revelar a un nominado, aparecerá automáticamente en la Placa de Nominados de Gala.</p>
+                  <h3 class="font-display text-2xl font-black gold-text uppercase">🎥 Director de Cámara</h3>
+                  <p class="text-base text-slate-200 mt-1">Solo tú activas estos momentos. Con Gala Completa, La Jefa revela a todos los habitantes; con Duelos Completos anuncia todos los enfrentamientos, los ganadores de cada duelo y al campeón. Todo completo, sin cortarse a media frase.</p>
                 </div>
-                <div class="flex items-center gap-2 flex-wrap">
-                  ${
-                    activePlayersForDirector.length > 0
-                      ? `<button type="button" onclick="startFullGalaSequence()" class="px-5 py-3.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-white font-black text-base shadow cursor-pointer">🎬 Gala Completa (Todos)</button>`
-                      : ''
-                  }
-                  <button type="button" onclick="playFullDuelAnnouncements()" class="px-5 py-3.5 rounded-full bg-gradient-to-r from-purple-600 to-fuchsia-500 text-white font-black text-base shadow cursor-pointer">⚔️ Duelos Completos (Todos)</button>
-                  <button type="button" onclick="resetGalaVideoScreen(); setView('gala');" class="px-5 py-3.5 rounded-full bg-slate-700 border border-slate-400/50 text-base font-black text-white cursor-pointer">⏹️ Limpiar Pantalla Gala</button>
+                <div class="flex flex-col items-start gap-2.5">
+                  <button type="button" onclick="startFullGalaSequence()" style="background:linear-gradient(90deg,#f59e0b,#f43f5e);color:#ffffff" class="px-5 py-3 rounded-full font-black text-base shadow cursor-pointer">🎬 Gala Completa (Todos)</button>
+                  <button type="button" onclick="playFullDuelAnnouncements()" style="background:linear-gradient(90deg,#7c3aed,#d946ef);color:#ffffff" class="px-5 py-3 rounded-full font-black text-base shadow cursor-pointer">⚔️ Duelos Completos (Todos)</button>
+                  <button type="button" onclick="resetGalaVideoScreen(); setView('gala');" style="background:#334155;color:#ffffff;border:1px solid rgba(148,163,184,.6)" class="px-5 py-3 rounded-full text-base font-black cursor-pointer">⏹️ Limpiar Pantalla Gala</button>
                 </div>
               </div>
 
