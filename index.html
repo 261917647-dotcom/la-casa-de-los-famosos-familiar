@@ -1309,15 +1309,27 @@
           try {
             const blob = await synthesizeEdgeJefaVoice(text);
             if (generation !== jefaSpeechGeneration || done) return;
-            const audio = new Audio(URL.createObjectURL(blob));
+            const audio = activeJefaAudio || new Audio();
             activeJefaAudio = audio;
+            audio.volume = 1;
+            audio.src = URL.createObjectURL(blob);
             audio.onended = finish;
             audio.onerror = finish;
             await audio.play();
           } catch (_) {
             if (generation !== jefaSpeechGeneration || done) return;
-            showToast('🎙️ La Jefa está preparando su voz, toca otra vez en un momento.', 'info');
-            finish();
+            // Respaldo: voz femenina natural en línea en el mismo audio desbloqueado.
+            try {
+              const audio = activeJefaAudio || new Audio();
+              activeJefaAudio = audio;
+              audio.volume = 1;
+              try { audio.preservesPitch = false; } catch (_) {}
+              audio.playbackRate = 0.82;
+              audio.onended = finish;
+              audio.onerror = finish;
+              audio.src = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=es-MX&q=${encodeURIComponent(String(text).slice(0, 180))}`;
+              await audio.play();
+            } catch (_) { finish(); }
           }
         })();
         return finish;
@@ -2484,6 +2496,14 @@
         const text = String(input?.value || jefaSayDraft || '').trim().slice(0, 280);
         if (!text) { showToast('Escribe primero el mensaje de La Jefa.', 'warning'); return; }
         const say = { id: `say_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, text, ts: Date.now() };
+        // Desbloquear el audio con este toque para que la voz suene al generarse.
+        try {
+          if (!activeJefaAudio) activeJefaAudio = new Audio();
+          activeJefaAudio.volume = 0;
+          activeJefaAudio.src = 'audio/habitantes-atencion.mp3';
+          const unlockPromise = activeJefaAudio.play();
+          if (unlockPromise) unlockPromise.then(() => { try { activeJefaAudio.pause(); activeJefaAudio.currentTime = 0; activeJefaAudio.volume = 1; } catch (_) {} }).catch(() => { try { activeJefaAudio.volume = 1; } catch (_) {} });
+        } catch (_) {}
         jefaSayDraft = '';
         if (input) input.value = '';
         handleJefaSay(say);
