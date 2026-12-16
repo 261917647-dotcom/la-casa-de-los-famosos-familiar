@@ -2173,24 +2173,6 @@
 
         container.innerHTML = `
           <div class="space-y-6">
-            <!-- Configuración de Sala y PIN -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="glass-card rounded-3xl p-5 border border-white/10 space-y-2.5">
-                <label class="block text-xs font-black uppercase tracking-wider text-amber-300">Código de Sala Activa</label>
-                <div class="flex gap-2">
-                  <input id="hostRoomCodeInput" type="text" value="${escapeHtml(currentRoomCode)}" class="flex-1 px-4 py-2.5 rounded-2xl bg-black/50 border border-white/15 text-sm font-black uppercase text-white" />
-                  <button type="button" onclick="applyHostRoomCode()" class="px-4 py-2.5 rounded-2xl bg-amber-400 text-black font-black text-xs cursor-pointer">CAMBIAR</button>
-                </div>
-              </div>
-              <div class="glass-card rounded-3xl p-5 border border-white/10 space-y-2.5">
-                <label class="block text-xs font-black uppercase tracking-wider text-amber-300">PIN Secreto de La Jefa (4 a 6 dígitos)</label>
-                <div class="flex gap-2">
-                  <input id="hostPinSettingInput" type="text" maxlength="6" value="${escapeHtml(roomData.hostPin || DEFAULT_HOST_PIN)}" class="flex-1 px-4 py-2.5 rounded-2xl bg-black/50 border border-white/15 text-sm font-black text-white" />
-                  <button type="button" onclick="saveNewHostPin()" class="px-4 py-2.5 rounded-2xl bg-emerald-500 text-black font-black text-xs cursor-pointer">GUARDAR PIN</button>
-                </div>
-              </div>
-            </div>
-
             <!-- Controles de Gala y Duelo -->
             <div class="glass-card rounded-3xl p-5 border border-amber-400/25 flex flex-wrap items-center justify-between gap-3">
               <div class="flex flex-wrap gap-2">
@@ -2384,6 +2366,15 @@
                         .join('')}
                     </div>`
               }
+            </div>
+
+            <div class="glass-card rounded-3xl p-5 border border-white/10 space-y-3">
+              <h3 class="font-display text-xl font-black gold-text uppercase">🔑 Ajustes</h3>
+              <label class="block text-base font-bold text-white">Nuevo PIN (4 a 6 dígitos)</label>
+              <div class="flex gap-2 flex-wrap">
+                <input id="hostPinSettingInput" type="password" maxlength="6" placeholder="••••" class="flex-1 min-w-[160px] px-4 py-3 rounded-2xl bg-black/60 border border-white/20 text-base font-black text-white" />
+                <button type="button" onclick="saveNewHostPin()" class="px-5 py-3 rounded-full bg-amber-500/25 border border-amber-400/60 text-amber-100 text-base font-black cursor-pointer">Guardar PIN</button>
+              </div>
             </div>
           </div>
         `;
