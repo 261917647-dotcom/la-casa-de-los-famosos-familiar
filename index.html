@@ -2116,11 +2116,17 @@
         roomData.week = (Number(roomData.week) || 1) + 1;
         roomData.votingOpen = false;
         roomData.showPublicNominees = false;
+        // Nueva semana: el duelo se reinicia y se juega de nuevo solo con
+        // los habitantes que siguen en la casa, así hasta llegar a la final.
+        roomData.weeklyDuel = null;
+        players.forEach((player) => {
+          if (!player.eliminated) { player.nominated = false; player.immune = false; player.updatedAt = Date.now(); }
+        });
         resetNomineeReveal();
         saveLocalState();
         renderEverything();
         await broadcastSnapshot();
-        showToast(`📅 Avanzaste a la Semana ${roomData.week}.`, 'success');
+        showToast(`📅 Semana ${roomData.week}: duelo reiniciado. La Jefa inicia la nueva Prueba de la Semana con los habitantes que quedan.`, 'success');
       };
 
       window.togglePlayerImmunity = async function (playerId) {
