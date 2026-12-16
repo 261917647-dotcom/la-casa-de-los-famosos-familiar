@@ -14,6 +14,7 @@
       rel="stylesheet"
     />
     <style>
+      html, body { overflow-x: hidden; max-width: 100vw; }
       body {
         font-family: 'Inter', sans-serif;
         background: radial-gradient(circle at top, #1d1035 0%, #0b0714 55%, #06040b 100%);
@@ -93,7 +94,7 @@
               SEMANA 1
             </span>
           </div>
-          <h1 class="font-display text-2xl sm:text-3xl font-black gold-text tracking-wide leading-tight">
+          <h1 class="font-display text-xl sm:text-3xl font-black gold-text tracking-normal leading-tight break-words">
             LA CASA DE LOS MAGAÑA
           </h1>
           <p class="text-[11px] text-slate-400">
@@ -1143,7 +1144,7 @@
 
       // Misma voz de La Jefa en todos lados: clips pregrabados con la voz
       // aprobada por Josue para gala, nominados, duelos, ganadores y campeón.
-      const JEFA_VOICE_SPRITE = {"a-darle": [0.0, 2.12], "abandona-casa": [2.47, 2.56], "campeon-abuelo-beto": [5.38, 6.0], "campeon-hermana-val": [11.73, 5.92], "campeon-mama-elena": [18.0, 6.08], "campeon-papa-jorge": [24.43, 5.88], "campeon-prima-sofi": [30.66, 5.84], "campeon-primo-mateo": [36.85, 5.96], "campeon-tia-fer": [43.16, 5.96], "campeon-tio-carlos": [49.47, 5.88], "contra": [55.7, 0.64], "duelo-1": [56.69, 1.12], "duelo-2": [58.16, 1.36], "duelo-3": [59.87, 1.24], "duelo-4": [61.46, 1.32], "gala-intro-abuelo-beto": [63.13, 4.2], "gala-intro-hermana-val": [67.68, 4.36], "gala-intro-mama-elena": [72.39, 4.36], "gala-intro-papa-jorge": [77.1, 4.4], "gala-intro-prima-sofi": [81.85, 4.36], "gala-intro-primo-mateo": [86.56, 4.2], "gala-intro-tia-fer": [91.11, 4.4], "gala-intro-tio-carlos": [95.86, 4.4], "gala-no-abuelo-beto": [100.61, 4.32], "gala-no-hermana-val": [105.28, 4.36], "gala-no-mama-elena": [109.99, 4.44], "gala-no-papa-jorge": [114.78, 4.28], "gala-no-prima-sofi": [119.41, 4.2], "gala-no-primo-mateo": [123.96, 4.44], "gala-no-tia-fer": [128.75, 4.32], "gala-no-tio-carlos": [133.42, 4.36], "gala-si-abuelo-beto": [138.13, 4.48], "gala-si-hermana-val": [142.96, 4.72], "gala-si-mama-elena": [148.03, 4.64], "gala-si-papa-jorge": [153.02, 4.68], "gala-si-prima-sofi": [158.05, 4.8], "gala-si-primo-mateo": [163.2, 4.56], "gala-si-tia-fer": [168.11, 4.24], "gala-si-tio-carlos": [172.7, 4.76], "gala-tu-abuelo-beto": [177.81, 2.0], "gala-tu-hermana-val": [180.16, 1.96], "gala-tu-mama-elena": [182.47, 1.96], "gala-tu-papa-jorge": [184.78, 1.72], "gala-tu-prima-sofi": [186.85, 1.8], "gala-tu-primo-mateo": [189.0, 2.28], "gala-tu-tia-fer": [191.63, 1.84], "gala-tu-tio-carlos": [193.82, 1.96], "gano-abuelo-beto": [196.13, 5.36], "gano-hermana-val": [201.84, 5.4], "gano-mama-elena": [207.59, 5.28], "gano-papa-jorge": [213.22, 5.48], "gano-prima-sofi": [219.05, 5.4], "gano-primo-mateo": [224.8, 5.36], "gano-tia-fer": [230.51, 4.84], "gano-tio-carlos": [235.7, 4.84], "nombre-abuelo-beto": [240.89, 1.12], "nombre-cuarto-abuelo-beto": [242.36, 2.24], "nombre-cuarto-hermana-val": [244.95, 2.28], "nombre-cuarto-mama-elena": [247.58, 2.44], "nombre-cuarto-papa-jorge": [250.37, 2.32], "nombre-cuarto-prima-sofi": [253.04, 2.4], "nombre-cuarto-primo-mateo": [255.79, 2.4], "nombre-cuarto-tia-fer": [258.54, 2.04], "nombre-cuarto-tio-carlos": [260.93, 2.4], "nombre-hermana-val": [263.68, 1.04], "nombre-mama-elena": [265.07, 1.4], "nombre-papa-jorge": [266.82, 1.32], "nombre-prima-sofi": [268.49, 0.92], "nombre-primo-mateo": [269.76, 1.32], "nombre-tia-fer": [271.43, 1.2], "nombre-tio-carlos": [272.98, 0.96], "pase-abuelo-beto": [274.29, 4.56], "pase-hermana-val": [279.2, 4.64], "pase-mama-elena": [284.19, 4.72], "pase-papa-jorge": [289.26, 4.4], "pase-prima-sofi": [294.01, 4.56], "pase-primo-mateo": [298.92, 4.6], "pase-tia-fer": [303.87, 4.08], "pase-tio-carlos": [308.3, 4.32], "quien-abandona": [312.97, 3.2], "ronda-cuartos": [316.52, 4.8], "ronda-final": [321.67, 4.48], "ronda-primera": [326.5, 4.28], "ronda-semifinales": [331.13, 5.24], "se-acabo": [336.72, 2.08]};
+      const JEFA_VOICE_SPRITE = {"a-darle": [0.0, 2.12], "abandona-casa": [2.47, 2.56], "campeon-abuelo-beto": [5.38, 6.0], "campeon-hermana-val": [11.73, 5.92], "campeon-mama-elena": [18.0, 6.08], "campeon-papa-jorge": [24.43, 5.88], "campeon-prima-sofi": [30.66, 5.84], "campeon-primo-mateo": [36.85, 5.96], "campeon-tia-fer": [43.16, 5.96], "campeon-tio-carlos": [49.47, 5.88], "contra": [55.7, 0.64], "duelo-1": [56.69, 1.12], "duelo-2": [58.16, 1.36], "duelo-3": [59.87, 1.24], "duelo-4": [61.46, 1.32], "frase-abandona": [63.13, 4.36], "frase-confesionario": [67.84, 4.48], "frase-dormir": [72.67, 3.52], "frase-felicidades": [76.54, 3.08], "frase-gala": [79.97, 4.68], "frase-nadie-duerme": [85.0, 4.56], "frase-placa": [89.91, 4.04], "frase-prueba": [94.3, 3.2], "frase-silencio": [97.85, 3.28], "frase-sorpresa": [101.48, 3.48], "frase-soy-la-jefa": [105.31, 3.24], "frase-suerte": [108.9, 2.84], "gala-intro-abuelo-beto": [112.09, 4.2], "gala-intro-hermana-val": [116.64, 4.36], "gala-intro-mama-elena": [121.35, 4.36], "gala-intro-papa-jorge": [126.06, 4.4], "gala-intro-prima-sofi": [130.81, 4.36], "gala-intro-primo-mateo": [135.52, 4.2], "gala-intro-tia-fer": [140.07, 4.4], "gala-intro-tio-carlos": [144.82, 4.4], "gala-no-abuelo-beto": [149.57, 4.32], "gala-no-hermana-val": [154.24, 4.36], "gala-no-mama-elena": [158.95, 4.44], "gala-no-papa-jorge": [163.74, 4.28], "gala-no-prima-sofi": [168.37, 4.2], "gala-no-primo-mateo": [172.92, 4.44], "gala-no-tia-fer": [177.71, 4.32], "gala-no-tio-carlos": [182.38, 4.36], "gala-si-abuelo-beto": [187.09, 4.48], "gala-si-hermana-val": [191.92, 4.72], "gala-si-mama-elena": [196.99, 4.64], "gala-si-papa-jorge": [201.98, 4.68], "gala-si-prima-sofi": [207.01, 4.8], "gala-si-primo-mateo": [212.16, 4.56], "gala-si-tia-fer": [217.07, 4.24], "gala-si-tio-carlos": [221.66, 4.76], "gala-tu-abuelo-beto": [226.77, 2.0], "gala-tu-hermana-val": [229.12, 1.96], "gala-tu-mama-elena": [231.43, 1.96], "gala-tu-papa-jorge": [233.74, 1.72], "gala-tu-prima-sofi": [235.81, 1.8], "gala-tu-primo-mateo": [237.96, 2.28], "gala-tu-tia-fer": [240.59, 1.84], "gala-tu-tio-carlos": [242.78, 1.96], "gano-abuelo-beto": [245.09, 5.36], "gano-hermana-val": [250.8, 5.4], "gano-mama-elena": [256.55, 5.28], "gano-papa-jorge": [262.18, 5.48], "gano-prima-sofi": [268.01, 5.4], "gano-primo-mateo": [273.76, 5.36], "gano-tia-fer": [279.47, 4.84], "gano-tio-carlos": [284.66, 4.84], "nombre-abuelo-beto": [289.85, 1.12], "nombre-cuarto-abuelo-beto": [291.32, 2.24], "nombre-cuarto-hermana-val": [293.91, 2.28], "nombre-cuarto-mama-elena": [296.54, 2.44], "nombre-cuarto-papa-jorge": [299.33, 2.32], "nombre-cuarto-prima-sofi": [302.0, 2.4], "nombre-cuarto-primo-mateo": [304.75, 2.4], "nombre-cuarto-tia-fer": [307.5, 2.04], "nombre-cuarto-tio-carlos": [309.89, 2.4], "nombre-hermana-val": [312.64, 1.04], "nombre-mama-elena": [314.03, 1.4], "nombre-papa-jorge": [315.78, 1.32], "nombre-prima-sofi": [317.45, 0.92], "nombre-primo-mateo": [318.72, 1.32], "nombre-tia-fer": [320.39, 1.2], "nombre-tio-carlos": [321.94, 0.96], "pase-abuelo-beto": [323.25, 4.56], "pase-hermana-val": [328.16, 4.64], "pase-mama-elena": [333.15, 4.72], "pase-papa-jorge": [338.22, 4.4], "pase-prima-sofi": [342.97, 4.56], "pase-primo-mateo": [347.88, 4.6], "pase-tia-fer": [352.83, 4.08], "pase-tio-carlos": [357.26, 4.32], "quien-abandona": [361.93, 3.2], "ronda-cuartos": [365.48, 4.8], "ronda-final": [370.63, 4.48], "ronda-primera": [375.46, 4.28], "ronda-semifinales": [380.09, 5.24], "se-acabo": [385.68, 2.08]};
       function jefaSlug(name) {
         return String(name || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       }
@@ -1168,6 +1169,21 @@
         if ((m = t.match(/(.+), del Cuarto (?:Luna|Sol) pasa directo/))) return [`pase-${jefaSlug(m[1])}`];
         if (/^Quien abandona La Casa de los Magaña es\.\.\.$/.test(t)) return ['quien-abandona'];
         if ((m = t.match(/^¡(.+)! Abandona La Casa de los Magaña\.$/))) return [`nombre-${jefaSlug(m[1])}`, 'abandona-casa'];
+        const presets = {
+          'Habitantes, atención. Soy La Jefa.': 'frase-soy-la-jefa',
+          'Habitantes, atención. Esta noche nadie duerme tranquilo.': 'frase-nadie-duerme',
+          'Habitantes, el confesionario está abierto. Es hora de nominar.': 'frase-confesionario',
+          'Habitantes, atención. La gala comienza en unos minutos. Prepárense.': 'frase-gala',
+          'Habitantes, prepárense para la Prueba de la Semana.': 'frase-prueba',
+          'Habitantes, atención. Hay una sorpresa para la casa.': 'frase-sorpresa',
+          'Silencio, habitantes. Escuchen con atención.': 'frase-silencio',
+          'Habitantes, la placa de nominados ya está definida.': 'frase-placa',
+          'Habitantes, uno de ustedes abandonará la casa esta noche.': 'frase-abandona',
+          'Felicidades, habitantes. Lo hicieron muy bien.': 'frase-felicidades',
+          'A dormir, habitantes. Mañana será un día difícil.': 'frase-dormir',
+          'Que gane el mejor, habitantes. Buena suerte.': 'frase-suerte'
+        };
+        if (presets[t]) return [presets[t]];
         return null;
       }
       function speakJefaText(text, onDone) {
@@ -1227,7 +1243,27 @@
           playNext();
           return finish;
         }
-        speakWithPhoneVoice();
+        // Texto libre escrito por La Jefa: voz femenina natural en línea, grave.
+        try {
+          if (!activeJefaAudio) activeJefaAudio = new Audio();
+          const audio = activeJefaAudio;
+          const chunks = String(text).match(/.{1,180}(\s|$)/g) || [String(text)];
+          let ci = 0;
+          const playChunk = () => {
+            if (generation !== jefaSpeechGeneration || done) return;
+            if (ci >= chunks.length) { finish(); return; }
+            const q = encodeURIComponent(chunks[ci++].trim());
+            audio.referrerPolicy = 'no-referrer';
+            audio.preservesPitch = false;
+            audio.playbackRate = 0.88;
+            audio.onended = playChunk;
+            audio.onerror = speakWithPhoneVoice;
+            audio.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es-MX&q=${q}`;
+            audio.play().catch(speakWithPhoneVoice);
+          };
+          playChunk();
+          setTimeout(() => { if (!done && audio.currentTime < 0.1 && ci <= 1) speakWithPhoneVoice(); }, 5000);
+        } catch (_) { speakWithPhoneVoice(); }
         return finish;
       }
 
@@ -1554,16 +1590,16 @@
           : null;
 
         let screenBorderClass = 'border-amber-400/40 from-[#160b2e] via-[#0d071c] to-[#1f0d2b]';
-        let verdictBadgeClass = 'bg-white/10 text-amber-200 border-white/20';
+        let verdictBadgeClass = 'bg-white/15 text-white border-white/40';
         if (galaSceneState.verdictType === 'safe') {
           screenBorderClass = 'border-emerald-400/75 from-emerald-950/90 via-[#0b1f1a] to-emerald-950/90';
-          verdictBadgeClass = 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50';
+          verdictBadgeClass = 'bg-emerald-600/80 text-white border-emerald-300';
         } else if (galaSceneState.verdictType === 'nominated') {
           screenBorderClass = 'border-amber-400/85 from-amber-950/90 via-[#2a1408] to-rose-950/90';
-          verdictBadgeClass = 'bg-amber-500/25 text-amber-200 border-amber-400/60';
+          verdictBadgeClass = 'bg-amber-600/80 text-white border-amber-300';
         } else if (galaSceneState.verdictType === 'eliminated') {
           screenBorderClass = 'border-rose-500/85 from-rose-950/95 via-[#260711] to-black';
-          verdictBadgeClass = 'bg-rose-500/30 text-rose-100 border-rose-400/60';
+          verdictBadgeClass = 'bg-rose-700/85 text-white border-rose-300';
         }
 
         container.innerHTML = `
@@ -1631,7 +1667,7 @@
                 ${
                   galaSceneState.verdictBadge
                     ? `
-                    <div class="inline-block px-4 py-2 rounded-2xl border text-xs sm:text-sm font-black uppercase tracking-wider animate-dramatic-pop ${verdictBadgeClass}">
+                    <div style="color:#ffffff" class="inline-block max-w-full px-4 py-2.5 rounded-2xl border text-sm sm:text-base font-black uppercase tracking-wide leading-snug animate-dramatic-pop ${verdictBadgeClass}">
                       ${escapeHtml(galaSceneState.verdictBadge)}
                     </div>
                   `
@@ -2401,6 +2437,13 @@
       window.activateJefaVoice = function () {
         speakJefaText('Habitantes, atención. Soy La Jefa.');
         showToast('🔊 Voz de La Jefa activada en este celular', 'success');
+      };
+
+      window.sendJefaPreset = function (phrase) {
+        jefaSayDraft = phrase;
+        const input = document.getElementById('jefaSayInput');
+        if (input) input.value = phrase;
+        window.sendJefaSay();
       };
 
       window.sendJefaSay = async function () {
