@@ -29,6 +29,12 @@
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
       }
+
+      /* En computadora se ve igual de bien: contenido centrado y barra abajo centrada */
+      @media (min-width: 1024px) {
+        main { max-width: 72rem; }
+        #bottomNav { left: 50%; right: auto; transform: translateX(-50%); width: min(56rem, 100%); border-radius: 1.5rem 1.5rem 0 0; }
+      }
       .glass-card {
         background: rgba(17, 12, 34, 0.82);
         backdrop-filter: blur(14px);
@@ -1259,25 +1265,50 @@
           return finish;
         }
         // Texto libre escrito por La Jefa: voz femenina natural en línea, grave.
+        // Varias fuentes seguidas: si una no suena en el celular, prueba la otra
+        // y al final la voz femenina del teléfono, para que nunca quede en silencio.
         try {
-          if (!activeJefaAudio) activeJefaAudio = new Audio();
-          const audio = activeJefaAudio;
-          const chunks = String(text).match(/.{1,180}(\s|$)/g) || [String(text)];
+          const audio = new Audio();
+          activeJefaAudio = audio;
+          audio.preload = 'auto';
+          const chunks = String(text).match(/.{1,160}(\s|$)/g) || [String(text)];
           let ci = 0;
+          const sourcesFor = (q) => [
+            `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=es-MX&q=${q}`,
+            `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es-MX&q=${q}`,
+            `https://ttsmp3.com/makemp3_new.php?msg=${q}&lang=Conchita&source=ttsmp3`
+          ];
           const playChunk = () => {
             if (generation !== jefaSpeechGeneration || done) return;
             if (ci >= chunks.length) { finish(); return; }
-            const q = encodeURIComponent(chunks[ci++].trim());
-            audio.referrerPolicy = 'no-referrer';
-            audio.preservesPitch = false;
-            audio.playbackRate = 0.88;
-            audio.onended = playChunk;
-            audio.onerror = speakWithPhoneVoice;
-            audio.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es-MX&q=${q}`;
-            audio.play().catch(speakWithPhoneVoice);
+            const q = encodeURIComponent(chunks[ci].trim());
+            const sources = sourcesFor(q);
+            let si = 0;
+            let started = false;
+            const trySource = () => {
+              if (generation !== jefaSpeechGeneration || done || started) return;
+              if (si >= sources.length) { speakWithPhoneVoice(); return; }
+              audio.referrerPolicy = 'no-referrer';
+              try { audio.preservesPitch = false; } catch (_) {}
+              audio.playbackRate = 0.9;
+              audio.onplaying = () => { started = true; };
+              audio.onended = () => { ci += 1; playChunk(); };
+              audio.onerror = () => { si += 1; trySource(); };
+              audio.src = sources[si];
+              audio.load();
+              const playPromise = audio.play();
+              if (playPromise) playPromise.catch(() => { si += 1; trySource(); });
+              setTimeout(() => {
+                if (!started && generation === jefaSpeechGeneration && !done && audio.currentTime < 0.1) {
+                  try { audio.pause(); } catch (_) {}
+                  si += 1;
+                  trySource();
+                }
+              }, 2800);
+            };
+            trySource();
           };
           playChunk();
-          setTimeout(() => { if (!done && audio.currentTime < 0.1 && ci <= 1) speakWithPhoneVoice(); }, 5000);
         } catch (_) { speakWithPhoneVoice(); }
         return finish;
       }
