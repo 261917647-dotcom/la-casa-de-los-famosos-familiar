@@ -489,7 +489,8 @@
         resetTs: 0,
         gameId: 'game_default',
         weeklyDuel: null,
-        nomineeReveal: null
+        nomineeReveal: null,
+        jefaSay: null
       };
 
       // Suspenso de nominados: nadie se marca en placa hasta que La Jefa lo revela.
@@ -781,6 +782,26 @@
         return changed;
       }
 
+      let jefaSayDraft = '';
+      const heardJefaSayIds = new Set();
+      try {
+        const lastHeard = localStorage.getItem('lcdlf_last_jefa_say_id');
+        if (lastHeard) heardJefaSayIds.add(lastHeard);
+      } catch (_) {}
+      function handleJefaSay(say) {
+        if (!say || !say.id || !say.text) return false;
+        if (heardJefaSayIds.has(say.id)) return false;
+        heardJefaSayIds.add(say.id);
+        try { localStorage.setItem('lcdlf_last_jefa_say_id', say.id); } catch (_) {}
+        roomData.jefaSay = say;
+        // Solo anuncios recientes: no repetir mensajes viejos al entrar.
+        if (Date.now() - (Number(say.ts) || 0) < 3 * 60 * 1000) {
+          showToast('🎙️ La Jefa tiene un mensaje para la casa', 'info');
+          speakJefaText(String(say.text).slice(0, 280));
+        }
+        return true;
+      }
+
       function applyIncomingCloudPayload(msg) {
         if (!msg || typeof msg !== 'object') return false;
         if (msg.roomCode && sanitizeRoomCode(msg.roomCode) !== currentRoomCode) return false;
@@ -801,7 +822,9 @@
         }
 
         let changed = false;
-        if (msg.type === 'player_upsert' && msg.player) {
+        if (msg.type === 'jefa_say' && msg.say) {
+          if (handleJefaSay(msg.say)) changed = true;
+        } else if (msg.type === 'player_upsert' && msg.player) {
           const wasNew = !players.some((p) => p.id === msg.player.id);
           if (mergeIncomingPlayer(msg.player)) {
             changed = true;
@@ -853,8 +876,10 @@
                 lastEliminated: msg.roomData.lastEliminated || roomData.lastEliminated,
                 gameId: msg.roomData.gameId || roomData.gameId,
                 weeklyDuel: acceptDuel ? incomingDuel : roomData.weeklyDuel,
-                nomineeReveal: acceptReveal ? incomingReveal : roomData.nomineeReveal
+                nomineeReveal: acceptReveal ? incomingReveal : roomData.nomineeReveal,
+                jefaSay: roomData.jefaSay
               };
+              if (msg.roomData.jefaSay) handleJefaSay(msg.roomData.jefaSay);
               const nextStr = JSON.stringify({
                 w: roomData.week,
                 o: roomData.votingOpen,
@@ -1793,6 +1818,7 @@
 
         container.innerHTML = `
           <div class="max-w-lg mx-auto space-y-5">
+            <button type="button" onclick="activateJefaVoice()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-400 text-black font-black text-sm cursor-pointer">🔊 Activar voz de La Jefa en mi celular</button>
             <div class="glass-card rounded-3xl p-4 border border-white/10 flex items-center gap-2">
               <input id="mobileRoomJoinInput" type="text" value="${escapeHtml(currentRoomCode)}" class="flex-1 px-4 py-2.5 rounded-2xl bg-black/50 border border-white/15 text-sm font-black uppercase text-white" />
               <button type="button" onclick="switchMobileRoomCode()" class="px-4 py-2.5 rounded-2xl bg-amber-400 text-black font-black text-xs cursor-pointer">ENTRAR</button>
@@ -2064,6 +2090,13 @@
               </button>
             </div>
 
+            <div class="glass-card rounded-3xl p-5 border border-rose-400/30 space-y-3">
+              <h3 class="font-display text-lg font-black gold-text">🎙️ Hablar como La Jefa</h3>
+              <p class="text-xs text-slate-300">Escribe un mensaje y se escuchará con la voz de La Jefa en los celulares de los habitantes. Cada habitante debe tocar una vez «Activar voz de La Jefa» en su celular para que su teléfono permita el audio.</p>
+              <textarea id="jefaSayInput" rows="3" maxlength="280" placeholder="Ejemplo: Habitantes, atención. Esta noche nadie duerme tranquilo." class="w-full px-4 py-3 rounded-2xl bg-black/50 border border-white/15 text-sm text-white" oninput="jefaSayDraft=this.value">${escapeHtml(jefaSayDraft)}</textarea>
+              <button type="button" onclick="sendJefaSay()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-400 text-black font-black text-sm cursor-pointer">📣 Decirlo con la voz de La Jefa</button>
+            </div>
+
             <div id="hostDuelCard" class="scroll-mt-44">${renderWeeklyDuelCard('host')}</div>
 
             <!-- Tabla Secreta de Puntos -->
@@ -2289,6 +2322,25 @@
         }
         renderEverything();
         showToast('🆕 Nuevo juego iniciado desde cero. Todos los habitantes anteriores fueron limpiados.', 'success');
+      };
+
+      window.activateJefaVoice = function () {
+        speakJefaText('Habitantes, atención. Soy La Jefa.');
+        showToast('🔊 Voz de La Jefa activada en este celular', 'success');
+      };
+
+      window.sendJefaSay = async function () {
+        const input = document.getElementById('jefaSayInput');
+        const text = String(input?.value || jefaSayDraft || '').trim().slice(0, 280);
+        if (!text) { showToast('Escribe primero el mensaje de La Jefa.', 'warning'); return; }
+        const say = { id: `say_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, text, ts: Date.now() };
+        jefaSayDraft = '';
+        if (input) input.value = '';
+        handleJefaSay(say);
+        saveLocalState();
+        await publishCloudMessage({ type: 'jefa_say', say });
+        await broadcastSnapshot();
+        showToast('📣 Mensaje enviado con la voz de La Jefa a los habitantes', 'success');
       };
 
       window.openPlayerMobileView = function () {
