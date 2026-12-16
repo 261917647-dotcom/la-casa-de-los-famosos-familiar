@@ -1353,30 +1353,15 @@
           playNext();
           return finish;
         }
-        // Texto libre escrito por La Jefa: voz femenina natural en línea, grave,
-        // reproducida directo con el toque, nunca la voz del teléfono.
+        // Texto libre escrito por La Jefa: se dice directo al tocar el botón.
         try {
-          const audio = new Audio();
-          activeJefaAudio = audio;
-          audio.volume = 1;
-          audio.playbackRate = 0.9;
-          const chunks = String(text).match(/.{1,180}(\s|$)/g) || [String(text)];
-          let ci = 0;
-          const playChunk = () => {
-            if (generation !== jefaSpeechGeneration || done) return;
-            if (ci >= chunks.length) { finish(); return; }
-            audio.onended = () => { ci += 1; playChunk(); };
-            audio.onerror = () => { ci += 1; playChunk(); };
-            audio.src = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=es-MX&q=${encodeURIComponent(chunks[ci].trim())}`;
-            const playPromise = audio.play();
-            if (playPromise) playPromise.catch(() => {
-              showJefaListenButton(text);
-              finish();
-            });
-          };
-          playChunk();
-          showJefaListenButton(text);
-        } catch (_) { showJefaListenButton(text); finish(); }
+          const utterance = createJefaUtterance(String(text), 0.9, 0.75);
+          utterance.onend = finish;
+          utterance.onerror = finish;
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(utterance);
+          setTimeout(finish, Math.min(15000, Math.max(4000, text.length * 110 + 2000)));
+        } catch (_) { finish(); }
         return finish;
       }
 
