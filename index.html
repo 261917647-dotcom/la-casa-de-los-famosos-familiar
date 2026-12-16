@@ -1141,8 +1141,35 @@
         });
       }
 
-      // Voz de La Jefa que sí suena en el iPhone de Josue: clips pregrabados
-      // para frases fijas y voz femenina grave del celular para los nombres.
+      // Misma voz de La Jefa en todos lados: clips pregrabados con la voz
+      // aprobada por Josue para gala, nominados, duelos, ganadores y campeón.
+      const JEFA_VOICE_SPRITE = {"a-darle": [0.0, 2.12], "abandona-casa": [2.47, 2.56], "campeon-abuelo-beto": [5.38, 6.0], "campeon-hermana-val": [11.73, 5.92], "campeon-mama-elena": [18.0, 6.08], "campeon-papa-jorge": [24.43, 5.88], "campeon-prima-sofi": [30.66, 5.84], "campeon-primo-mateo": [36.85, 5.96], "campeon-tia-fer": [43.16, 5.96], "campeon-tio-carlos": [49.47, 5.88], "contra": [55.7, 0.64], "duelo-1": [56.69, 1.12], "duelo-2": [58.16, 1.36], "duelo-3": [59.87, 1.24], "duelo-4": [61.46, 1.32], "gala-intro-abuelo-beto": [63.13, 4.2], "gala-intro-hermana-val": [67.68, 4.36], "gala-intro-mama-elena": [72.39, 4.36], "gala-intro-papa-jorge": [77.1, 4.4], "gala-intro-prima-sofi": [81.85, 4.36], "gala-intro-primo-mateo": [86.56, 4.2], "gala-intro-tia-fer": [91.11, 4.4], "gala-intro-tio-carlos": [95.86, 4.4], "gala-no-abuelo-beto": [100.61, 4.32], "gala-no-hermana-val": [105.28, 4.36], "gala-no-mama-elena": [109.99, 4.44], "gala-no-papa-jorge": [114.78, 4.28], "gala-no-prima-sofi": [119.41, 4.2], "gala-no-primo-mateo": [123.96, 4.44], "gala-no-tia-fer": [128.75, 4.32], "gala-no-tio-carlos": [133.42, 4.36], "gala-si-abuelo-beto": [138.13, 4.48], "gala-si-hermana-val": [142.96, 4.72], "gala-si-mama-elena": [148.03, 4.64], "gala-si-papa-jorge": [153.02, 4.68], "gala-si-prima-sofi": [158.05, 4.8], "gala-si-primo-mateo": [163.2, 4.56], "gala-si-tia-fer": [168.11, 4.24], "gala-si-tio-carlos": [172.7, 4.76], "gala-tu-abuelo-beto": [177.81, 2.0], "gala-tu-hermana-val": [180.16, 1.96], "gala-tu-mama-elena": [182.47, 1.96], "gala-tu-papa-jorge": [184.78, 1.72], "gala-tu-prima-sofi": [186.85, 1.8], "gala-tu-primo-mateo": [189.0, 2.28], "gala-tu-tia-fer": [191.63, 1.84], "gala-tu-tio-carlos": [193.82, 1.96], "gano-abuelo-beto": [196.13, 5.36], "gano-hermana-val": [201.84, 5.4], "gano-mama-elena": [207.59, 5.28], "gano-papa-jorge": [213.22, 5.48], "gano-prima-sofi": [219.05, 5.4], "gano-primo-mateo": [224.8, 5.36], "gano-tia-fer": [230.51, 4.84], "gano-tio-carlos": [235.7, 4.84], "nombre-abuelo-beto": [240.89, 1.12], "nombre-cuarto-abuelo-beto": [242.36, 2.24], "nombre-cuarto-hermana-val": [244.95, 2.28], "nombre-cuarto-mama-elena": [247.58, 2.44], "nombre-cuarto-papa-jorge": [250.37, 2.32], "nombre-cuarto-prima-sofi": [253.04, 2.4], "nombre-cuarto-primo-mateo": [255.79, 2.4], "nombre-cuarto-tia-fer": [258.54, 2.04], "nombre-cuarto-tio-carlos": [260.93, 2.4], "nombre-hermana-val": [263.68, 1.04], "nombre-mama-elena": [265.07, 1.4], "nombre-papa-jorge": [266.82, 1.32], "nombre-prima-sofi": [268.49, 0.92], "nombre-primo-mateo": [269.76, 1.32], "nombre-tia-fer": [271.43, 1.2], "nombre-tio-carlos": [272.98, 0.96], "pase-abuelo-beto": [274.29, 4.56], "pase-hermana-val": [279.2, 4.64], "pase-mama-elena": [284.19, 4.72], "pase-papa-jorge": [289.26, 4.4], "pase-prima-sofi": [294.01, 4.56], "pase-primo-mateo": [298.92, 4.6], "pase-tia-fer": [303.87, 4.08], "pase-tio-carlos": [308.3, 4.32], "quien-abandona": [312.97, 3.2], "ronda-cuartos": [316.52, 4.8], "ronda-final": [321.67, 4.48], "ronda-primera": [326.5, 4.28], "ronda-semifinales": [331.13, 5.24], "se-acabo": [336.72, 2.08]};
+      function jefaSlug(name) {
+        return String(name || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      }
+      function jefaClipKeysForText(text) {
+        const t = String(text || '').trim();
+        let m;
+        if ((m = t.match(/^¡Habitantes, atención! (.+), escucha con atención\.$/))) return [`gala-intro-${jefaSlug(m[1])}`];
+        if ((m = t.match(/^(.+)\.\.\. tú\.\.\.$/i))) return [`gala-tu-${jefaSlug(m[1])}`];
+        if ((m = t.match(/^¡Tú sí estás nominado! (.+), pasas a la placa de nominados\.$/))) return [`gala-si-${jefaSlug(m[1])}`];
+        if ((m = t.match(/^¡Tú no estás nominado! (.+), estás a salvo esta semana\.$/))) return [`gala-no-${jefaSlug(m[1])}`];
+        if ((m = t.match(/¡Duelo (\d+)! (.+), del Cuarto (?:Luna|Sol), contra (.+), del Cuarto (?:Luna|Sol)\./))) {
+          const keys = [];
+          if (/cuartos de final/i.test(t)) keys.push('ronda-cuartos');
+          else if (/semifinales/i.test(t)) keys.push('ronda-semifinales');
+          else if (/final/i.test(t)) keys.push('ronda-final');
+          else if (/siguiente ronda/i.test(t)) keys.push('ronda-primera');
+          keys.push(`duelo-${m[1]}`, `nombre-cuarto-${jefaSlug(m[2])}`, 'contra', `nombre-cuarto-${jefaSlug(m[3])}`, 'a-darle');
+          return keys;
+        }
+        if ((m = t.match(/Ganó (.+), del Cuarto (?:Luna|Sol)\./))) return [`gano-${jefaSlug(m[1])}`];
+        if ((m = t.match(/ganador de la Prueba de la Semana es (.+), del Cuarto (?:Luna|Sol)/))) return ['se-acabo', `campeon-${jefaSlug(m[1])}`];
+        if ((m = t.match(/(.+), del Cuarto (?:Luna|Sol) pasa directo/))) return [`pase-${jefaSlug(m[1])}`];
+        if (/^Quien abandona La Casa de los Magaña es\.\.\.$/.test(t)) return ['quien-abandona'];
+        if ((m = t.match(/^¡(.+)! Abandona La Casa de los Magaña\.$/))) return [`nombre-${jefaSlug(m[1])}`, 'abandona-casa'];
+        return null;
+      }
       function speakJefaText(text, onDone) {
         const generation = ++jefaSpeechGeneration;
         let done = false;
@@ -1158,21 +1185,46 @@
             setTimeout(finish, Math.min(10000, Math.max(3000, text.length * 90 + 1500)));
           } catch (_) { finish(); }
         };
-        const clips = {
+        const fixedClips = {
           'Habitantes, atención. Soy La Jefa. Esta noche, uno de ustedes quedará en la placa de nominados.': 'audio/prueba-la-jefa.mp3',
           '¡Habitantes, atención!': 'audio/habitantes-atencion.mp3'
         };
-        const clip = clips[String(text).trim()];
-        if (clip) {
+        const fixed = fixedClips[String(text).trim()];
+        const keys = fixed ? null : jefaClipKeysForText(text);
+        const validKeys = keys && keys.every((key) => JEFA_VOICE_SPRITE[key]) ? keys : null;
+        if (fixed || validKeys) {
           if (!activeJefaAudio) activeJefaAudio = new Audio();
           const audio = activeJefaAudio;
-          audio.onended = finish;
-          audio.onerror = speakWithPhoneVoice;
-          audio.src = clip;
           audio.playbackRate = 1;
-          audio.play().catch(speakWithPhoneVoice);
-          setTimeout(() => { if (!done && audio.currentTime < 0.1) { try { audio.pause(); } catch (_) {} speakWithPhoneVoice(); } }, 2200);
-          setTimeout(finish, 12000);
+          if (fixed) {
+            audio.onended = finish;
+            audio.onerror = speakWithPhoneVoice;
+            audio.src = fixed;
+            audio.play().catch(speakWithPhoneVoice);
+            setTimeout(() => { if (!done && audio.currentTime < 0.1) { try { audio.pause(); } catch (_) {} speakWithPhoneVoice(); } }, 2500);
+            setTimeout(finish, 12000);
+            return finish;
+          }
+          let index = 0;
+          const playNext = () => {
+            if (generation !== jefaSpeechGeneration || done) return;
+            if (index >= validKeys.length) { finish(); return; }
+            const [startAt, duration] = JEFA_VOICE_SPRITE[validKeys[index++]];
+            const begin = () => {
+              try { audio.currentTime = startAt; } catch (_) {}
+              audio.play().then(() => {
+                setTimeout(() => { try { audio.pause(); } catch (_) {} playNext(); }, (duration + 0.12) * 1000);
+              }).catch(speakWithPhoneVoice);
+            };
+            if (!audio.src || !audio.src.includes('voz-la-jefa.mp3')) {
+              audio.src = 'audio/voz-la-jefa.mp3';
+              audio.preload = 'auto';
+              audio.addEventListener('loadedmetadata', begin, { once: true });
+              audio.load();
+              setTimeout(() => { if (generation === jefaSpeechGeneration && !done && audio.paused && audio.currentTime < 0.1) speakWithPhoneVoice(); }, 4000);
+            } else begin();
+          };
+          playNext();
           return finish;
         }
         speakWithPhoneVoice();
@@ -2608,13 +2660,13 @@
           matches.forEach((match) => {
             if (match.ids.length === 1) {
               const e = entrants.get(match.ids[0]);
-              if (e) events.push({ key: `bye:${ri}:${e.id}`, text: `¡Y ojo! ${withRoom(e)} pasa directo a la siguiente ronda. ¡A prepararse!` });
+              if (e) events.push({ key: `bye:${ri}:${e.id}`, text: `${withRoom(e)} pasa directo a la siguiente ronda.` });
               return;
             }
             duelNumber++;
             const [a, b] = match.ids.map((id) => entrants.get(id));
             if (!a || !b) return;
-            const intro = duelNumber === 1 ? `¡Órale, habitantes! ¡Se viene la siguiente ronda: ${roundName}, de la Prueba de la Semana! ` : '';
+            const intro = duelNumber === 1 ? `¡Habitantes, atención! Comienza la siguiente ronda: ${roundName}, de la Prueba de la Semana. ` : '';
             events.push({ key: `draw:${ri}:${a.id}:${b.id}`, text: `${intro}¡Duelo ${duelNumber}! ${withRoom(a)}, contra ${withRoom(b)}. ¡A darle con todo!` });
           });
           // Después, quién ganó cada duelo y quién pasa a la siguiente ronda.
@@ -2625,7 +2677,7 @@
             if (!a || !b || !winner) return;
             events.push({
               key: `win:${ri}:${match.winnerId}:${a.id}:${b.id}`,
-              text: `¡Esooo! Ganó ${withRoom(winner)}. ${winner.name} pasa a la siguiente ronda. ¡Vamos!`
+              text: `Ganó ${withRoom(winner)}. ${winner.name} pasa a la siguiente ronda.`
             });
           });
         });
