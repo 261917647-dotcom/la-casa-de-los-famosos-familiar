@@ -2055,6 +2055,9 @@
                 <button type="button" onclick="loadDemoFamily()" class="px-4 py-2.5 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-bold text-amber-200 transition cursor-pointer">
                   👨‍👩‍👧‍👦 Cargar Familia Demo
                 </button>
+                <button type="button" onclick="startNewGameFromZero()" class="px-4 py-2.5 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-xs font-black text-emerald-200 transition cursor-pointer">
+                  🆕 Nuevo Juego
+                </button>
               </div>
               <button type="button" onclick="advanceWeekByHost()" class="px-4 py-2.5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-black cursor-pointer">
                 ⏭️ Avanzar a Siguiente Semana
@@ -2260,6 +2263,8 @@
       };
 
       window.startNewGameFromZero = function () {
+        if (players.length && !window.confirm('¿Iniciar un juego nuevo desde cero? Se limpiarán los habitantes, votos y duelos de esta partida.')) return;
+        stopGalaDuelSpeech();
         players = [];
         votes = [];
         roomData.week = 1;
