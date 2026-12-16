@@ -732,11 +732,14 @@
 
       function mergeIncomingPlayer(incoming) {
         if (!incoming || !incoming.id || !incoming.name) return false;
+        // Jugadores del juego anterior no regresan después de Nuevo Juego.
+        if ((Number(incoming.updatedAt) || 0) < (Number(roomData.resetTs) || 0)) return false;
         if (incoming.photo && incoming.photo.startsWith('data:image/')) {
           savePlayerPhotoToVault(incoming.id, incoming.photo);
         }
         const vault = getPhotoVault();
-        const idx = players.findIndex((p) => p.id === incoming.id);
+        let idx = players.findIndex((p) => p.id === incoming.id);
+        if (idx === -1) idx = players.findIndex((p) => p.name.trim().toLowerCase() === String(incoming.name).trim().toLowerCase());
         if (idx === -1) {
           players.push({
             id: incoming.id,
