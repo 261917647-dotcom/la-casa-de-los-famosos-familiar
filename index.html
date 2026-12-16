@@ -1105,14 +1105,13 @@
         });
       }
 
-      // Habla con la voz natural de La Jefa; si no hay conexión, usa la del celular.
-      // Se reutiliza un solo reproductor para que el celular no bloquee el audio
-      // de las frases siguientes de la gala.
+      // Voz de La Jefa que sí suena en el iPhone de Josue: clips pregrabados
+      // para frases fijas y voz femenina grave del celular para los nombres.
       function speakJefaText(text, onDone) {
         const generation = ++jefaSpeechGeneration;
         let done = false;
         const finish = () => { if (!done) { done = true; if (typeof onDone === 'function') onDone(); } };
-        const fallback = () => {
+        const speakWithPhoneVoice = () => {
           if (generation !== jefaSpeechGeneration || done) return;
           try {
             if (!('speechSynthesis' in window)) { finish(); return; }
@@ -1120,7 +1119,7 @@
             utterance.onend = finish;
             utterance.onerror = finish;
             window.speechSynthesis.speak(utterance);
-            setTimeout(finish, Math.min(9000, Math.max(2600, text.length * 85 + 1200)));
+            setTimeout(finish, Math.min(10000, Math.max(3000, text.length * 90 + 1500)));
           } catch (_) { finish(); }
         };
         const clips = {
@@ -1132,40 +1131,15 @@
           if (!activeJefaAudio) activeJefaAudio = new Audio();
           const audio = activeJefaAudio;
           audio.onended = finish;
-          audio.onerror = fallback;
+          audio.onerror = speakWithPhoneVoice;
           audio.src = clip;
           audio.playbackRate = 1;
-          audio.play().catch(fallback);
-          setTimeout(() => { if (!done && audio.currentTime < 0.1) { try { audio.pause(); } catch (_) {} fallback(); } }, 2200);
+          audio.play().catch(speakWithPhoneVoice);
+          setTimeout(() => { if (!done && audio.currentTime < 0.1) { try { audio.pause(); } catch (_) {} speakWithPhoneVoice(); } }, 2200);
           setTimeout(finish, 12000);
           return finish;
         }
-        const chunks = [];
-        let rest = String(text).trim();
-        while (rest.length > 180) {
-          const cut = Math.max(rest.lastIndexOf('. ', 180), rest.lastIndexOf(', ', 180), rest.lastIndexOf(' ', 180));
-          chunks.push(rest.slice(0, cut + 1).trim());
-          rest = rest.slice(cut + 1).trim();
-        }
-        if (rest) chunks.push(rest);
-        let index = 0;
-        const playChunk = () => {
-          if (generation !== jefaSpeechGeneration || done) return;
-          if (index >= chunks.length) { finish(); return; }
-          const chunk = chunks[index++];
-          if (!activeJefaAudio) activeJefaAudio = new Audio();
-          const audio = activeJefaAudio;
-          try { audio.referrerPolicy = 'no-referrer'; } catch (_) {}
-          audio.onended = playChunk;
-          audio.onerror = fallback;
-          audio.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es-MX&q=${encodeURIComponent(chunk)}`;
-          audio.playbackRate = 0.92;
-          try { audio.preservesPitch = false; } catch (_) {}
-          const watchdog = setTimeout(() => { if (generation === jefaSpeechGeneration && !done && (audio.paused || audio.currentTime < 0.1)) { try { audio.pause(); } catch (_) {} fallback(); } }, 2500);
-          audio.onplaying = () => clearTimeout(watchdog);
-          audio.play().catch(fallback);
-        };
-        playChunk();
+        speakWithPhoneVoice();
         return finish;
       }
 
@@ -2699,11 +2673,7 @@
               <span class="text-indigo-200">🌙 ${score.luna}</span> <span class="px-1 text-slate-400">—</span> <span class="text-amber-200">${score.sol} ☀️</span>
             </div>
           </div>
-          ${location === 'gala' && tournament ? `
-            <div class="rounded-2xl border border-amber-300/40 bg-black/35 p-4" role="status" aria-live="polite">
-              <h4 class="text-[10px] font-black uppercase tracking-widest text-amber-300">🎙️ La Jefa anuncia</h4>
-              <p id="galaDuelAnnouncementText" class="break-words font-display text-xl font-black text-white sm:text-3xl">${escapeHtml(duelCurrentAnnouncement || (champion ? `Ganó la Prueba de la Semana: ${champion.name}` : opponents.length ? `${opponents[0].name} se enfrenta a ${opponents[1].name}` : ''))}</p>
-            </div>` : ''}
+          ${location === 'gala' && tournament ? `<p id="galaDuelAnnouncementText" class="sr-only" role="status" aria-live="polite">${escapeHtml(duelCurrentAnnouncement || '')}</p>` : ''}
           ${champion ? `
             <div class="flex items-center gap-3 rounded-2xl border border-amber-300/50 bg-amber-400/15 p-4" role="status">
               ${avatar(champion)}
@@ -2741,15 +2711,25 @@
               <p id="galaDuelVoiceStatus" class="text-xs text-slate-300" role="status">${galaDuelVoiceStatus()}</p>
             </div>` : ''}
           ${rounds.length ? `
-            <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Rondas de la prueba">
+            <div class="space-y-4" aria-label="Todos los duelos de la prueba">
               ${rounds.map((matches, index) => `
-                <div class="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-3 text-xs">
-                  <h4 class="font-black text-amber-200">${weeklyDuelRoundName(matches, index)}</h4>
-                  ${matches.map((match) => `
-                    <p class="text-slate-300 break-words">
-                      ${match.ids.map((id) => escapeHtml(entrants.get(id)?.name || '')).join(' vs ')}
-                      ${match.ids.length === 1 ? ' · Pase directo' : match.winnerId ? ` · <strong class="text-emerald-300">Ganó ${escapeHtml(entrants.get(match.winnerId)?.name || '')}</strong>` : ' · Pendiente'}
-                    </p>`).join('')}
+                <div class="space-y-2">
+                  <h4 class="font-display text-base font-black text-amber-200">${weeklyDuelRoundName(matches, index)}</h4>
+                  <div class="grid gap-2 sm:grid-cols-2">
+                    ${matches.map((match) => `
+                      <div class="rounded-2xl border ${match.winnerId ? 'border-emerald-400/40 bg-emerald-500/10' : 'border-white/12 bg-black/25'} p-3 space-y-2">
+                        ${match.ids.map((id) => { const entrant = entrants.get(id); const isWinner = match.winnerId === id; return entrant ? `
+                          <div class="flex items-center gap-2.5 ${match.winnerId && !isWinner ? 'opacity-55' : ''}">
+                            ${avatar(entrant)}
+                            <div class="min-w-0 flex-1">
+                              <p class="break-words text-sm font-black text-white">${escapeHtml(entrant.name)}</p>
+                              <p class="text-[11px] font-bold ${entrant.room === 'sol' ? 'text-amber-200' : 'text-indigo-200'}">${roomName(entrant)}</p>
+                            </div>
+                            ${isWinner ? '<span class="shrink-0 rounded-full bg-emerald-400/20 border border-emerald-400/40 px-2 py-0.5 text-[10px] font-black text-emerald-200">🏆 Ganó</span>' : ''}
+                          </div>` : ''; }).join('<p class="text-center text-[10px] font-black tracking-widest text-slate-500">VS</p>')}
+                        <p class="text-[11px] font-bold text-slate-300">${match.ids.length === 1 ? 'Pase directo a la siguiente ronda' : match.winnerId ? `Ganó ${escapeHtml(entrants.get(match.winnerId)?.name || '')} y pasa de ronda` : 'Pendiente de jugarse'}</p>
+                      </div>`).join('')}
+                  </div>
                 </div>`).join('')}
             </div>` : ''}
         </section>`;
