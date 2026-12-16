@@ -1287,15 +1287,14 @@
             let started = false;
             const trySource = () => {
               if (generation !== jefaSpeechGeneration || done || started) return;
-              if (si >= sources.length) { speakWithPhoneVoice(); return; }
+              if (si >= sources.length) { showToast('🎙️ La Jefa está preparando su voz, toca otra vez en un momento.', 'info'); finish(); return; }
               audio.referrerPolicy = 'no-referrer';
               try { audio.preservesPitch = false; } catch (_) {}
-              audio.playbackRate = 0.9;
+              audio.playbackRate = 0.82;
               audio.onplaying = () => { started = true; };
               audio.onended = () => { ci += 1; playChunk(); };
               audio.onerror = () => { si += 1; trySource(); };
               audio.src = sources[si];
-              audio.load();
               const playPromise = audio.play();
               if (playPromise) playPromise.catch(() => { si += 1; trySource(); });
               setTimeout(() => {
@@ -1309,7 +1308,7 @@
             trySource();
           };
           playChunk();
-        } catch (_) { speakWithPhoneVoice(); }
+        } catch (_) { finish(); }
         return finish;
       }
 
