@@ -1060,7 +1060,23 @@
           const ws = new WebSocket(url);
           activeJefaWs = ws;
           ws.binaryType = 'arraybuffer';
-          const chunks = [];
+          const clips = {
+          'Habitantes, atención. Soy La Jefa. Esta noche, uno de ustedes quedará en la placa de nominados.': 'audio/prueba-la-jefa.mp3',
+          '¡Habitantes, atención!': 'audio/habitantes-atencion.mp3'
+        };
+        const clip = clips[String(text).trim()];
+        if (clip) {
+          if (!activeJefaAudio) activeJefaAudio = new Audio();
+          const audio = activeJefaAudio;
+          audio.onended = finish;
+          audio.onerror = fallback;
+          audio.src = clip;
+          audio.playbackRate = 1;
+          audio.play().catch(fallback);
+          setTimeout(finish, 12000);
+          return finish;
+        }
+        const chunks = [];
           const timer = setTimeout(() => { try { ws.close(); } catch (_) {} reject(new Error('tts-timeout')); }, 9000);
           ws.onopen = () => {
             ws.send('Content-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":false,"wordBoundaryEnabled":false},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}');
@@ -1106,6 +1122,22 @@
             setTimeout(finish, Math.min(9000, Math.max(2600, text.length * 85 + 1200)));
           } catch (_) { finish(); }
         };
+        const clips = {
+          'Habitantes, atención. Soy La Jefa. Esta noche, uno de ustedes quedará en la placa de nominados.': 'audio/prueba-la-jefa.mp3',
+          '¡Habitantes, atención!': 'audio/habitantes-atencion.mp3'
+        };
+        const clip = clips[String(text).trim()];
+        if (clip) {
+          if (!activeJefaAudio) activeJefaAudio = new Audio();
+          const audio = activeJefaAudio;
+          audio.onended = finish;
+          audio.onerror = fallback;
+          audio.src = clip;
+          audio.playbackRate = 1;
+          audio.play().catch(fallback);
+          setTimeout(finish, 12000);
+          return finish;
+        }
         const chunks = [];
         let rest = String(text).trim();
         while (rest.length > 180) {
@@ -1121,6 +1153,7 @@
           const chunk = chunks[index++];
           if (!activeJefaAudio) activeJefaAudio = new Audio();
           const audio = activeJefaAudio;
+          try { audio.referrerPolicy = 'no-referrer'; } catch (_) {}
           audio.onended = playChunk;
           audio.onerror = fallback;
           audio.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es-MX&q=${encodeURIComponent(chunk)}`;
