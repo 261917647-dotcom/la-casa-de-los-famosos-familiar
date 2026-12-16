@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>La Casa de los Famosos - Edición Familiar</title>
+    <title>La Casa de los Magaña - Edición Familiar</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -94,7 +94,7 @@
             </span>
           </div>
           <h1 class="font-display text-2xl sm:text-3xl font-black gold-text tracking-wide leading-tight">
-            LA CASA DE LOS FAMOSOS
+            LA CASA DE LOS MAGAÑA
           </h1>
           <p class="text-[11px] text-slate-400">
             Edición Familiar • Control Exclusivo de La Jefa y Acceso por Celular
@@ -1435,12 +1435,12 @@
 
         speakAsLaJefa('Por decisión de la casa y de La Jefa...', () => {
           galaSceneState.step = 2;
-          galaSceneState.headline = 'QUIEN ABANDONA LA CASA DE LOS FAMOSOS ES...';
+          galaSceneState.headline = 'QUIEN ABANDONA LA CASA DE LOS MAGAÑA ES...';
           galaSceneState.verdictBadge = 'MOMENTO DECISIVO EN VIVO...';
           renderGalaView();
           playGalaSoundCue('heartbeat');
 
-          speakAsLaJefa('Quien abandona La Casa de los Famosos es...', () => {
+          speakAsLaJefa('Quien abandona La Casa de los Magaña es...', () => {
             galaVideoTimers.push(
               setTimeout(() => {
                 galaSceneState.step = 3;
@@ -1469,7 +1469,7 @@
                 galaSceneState.verdictType = 'eliminated';
                 playGalaSoundCue('eliminated');
                 renderEverything();
-                speakAsLaJefa(`¡${target.name}! Abandona La Casa de los Famosos.`);
+                speakAsLaJefa(`¡${target.name}! Abandona La Casa de los Magaña.`);
               }, 600)
             );
           });
