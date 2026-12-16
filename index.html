@@ -2425,6 +2425,7 @@
       let duelAnnouncedFor = '';
       let duelCurrentAnnouncement = '';
       let duelAudioBlocked = false;
+      let duelManualSpeech = false;
       let duelLastSignature = '';
 
       function getWeeklyDuelState() {
@@ -2567,6 +2568,7 @@
         if (el) el.textContent = duelCurrentAnnouncement;
       }
       function stopGalaDuelSpeech() {
+        duelManualSpeech = false;
         clearTimeout(duelSpeechTimer);
         duelSpeechTimer = null;
         duelSpeechQueue = [];
@@ -2587,7 +2589,7 @@
           return;
         }
         const next = duelSpeechQueue.shift();
-        if (!next) return;
+        if (!next) { duelManualSpeech = false; return; }
         duelSpeechCurrent = next;
         setDuelAnnouncementText(next.text);
         let finished = false;
@@ -2613,6 +2615,7 @@
         } catch (_) { finish(true); }
       }
       function syncDuelAnnouncements() {
+        if (!duelManualSpeech) return;
         const state = getWeeklyDuelState();
         if (!state?.tournament) { duelAnnouncedFor = ''; duelAnnouncedKeys.clear(); return; }
         const identity = `${state.gameId}:${state.week}:${state.startedAt || ''}`;
@@ -2637,6 +2640,7 @@
         if (!state?.tournament) return;
         if (galaSceneState.isPlaying || activeJefaUtterance) { showToast('Espera a que termine el anuncio de la Gala.', 'info'); return; }
         stopGalaDuelSpeech();
+        duelManualSpeech = true;
         duelAnnouncedKeys.clear();
         duelAnnouncedFor = `${state.gameId}:${state.week}:${state.startedAt || ''}`;
         duelAudioBlocked = false;
