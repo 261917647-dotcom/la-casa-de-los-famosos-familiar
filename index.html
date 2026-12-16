@@ -1303,35 +1303,30 @@
           playNext();
           return finish;
         }
-        // Texto libre escrito por La Jefa: voz femenina natural mexicana en línea
-        // (la misma familia de voz grave que aprobó), nunca la voz del teléfono.
-        (async () => {
-          try {
-            const blob = await synthesizeEdgeJefaVoice(text);
+        // Texto libre escrito por La Jefa: voz femenina natural en línea, grave,
+        // reproducida directo con el toque, nunca la voz del teléfono.
+        try {
+          const audio = activeJefaAudio || new Audio();
+          activeJefaAudio = audio;
+          audio.volume = 1;
+          try { audio.preservesPitch = false; } catch (_) {}
+          audio.playbackRate = 0.82;
+          const chunks = String(text).match(/.{1,180}(\s|$)/g) || [String(text)];
+          let ci = 0;
+          const playChunk = () => {
             if (generation !== jefaSpeechGeneration || done) return;
-            const audio = activeJefaAudio || new Audio();
-            activeJefaAudio = audio;
-            audio.volume = 1;
-            audio.src = URL.createObjectURL(blob);
-            audio.onended = finish;
-            audio.onerror = finish;
-            await audio.play();
-          } catch (_) {
-            if (generation !== jefaSpeechGeneration || done) return;
-            // Respaldo: voz femenina natural en línea en el mismo audio desbloqueado.
-            try {
-              const audio = activeJefaAudio || new Audio();
-              activeJefaAudio = audio;
-              audio.volume = 1;
-              try { audio.preservesPitch = false; } catch (_) {}
-              audio.playbackRate = 0.82;
-              audio.onended = finish;
-              audio.onerror = finish;
-              audio.src = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=es-MX&q=${encodeURIComponent(String(text).slice(0, 180))}`;
-              await audio.play();
-            } catch (_) { finish(); }
-          }
-        })();
+            if (ci >= chunks.length) { finish(); return; }
+            audio.onended = () => { ci += 1; playChunk(); };
+            audio.onerror = () => { ci += 1; playChunk(); };
+            audio.src = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=es-MX&q=${encodeURIComponent(chunks[ci].trim())}`;
+            const playPromise = audio.play();
+            if (playPromise) playPromise.catch(() => {
+              audio.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es-MX&q=${encodeURIComponent(chunks[ci].trim())}`;
+              audio.play().catch(finish);
+            });
+          };
+          playChunk();
+        } catch (_) { finish(); }
         return finish;
       }
 
