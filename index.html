@@ -2285,8 +2285,12 @@
               <p class="text-xs text-slate-300">Escribe un mensaje y se escuchará con la voz de La Jefa en los celulares de los habitantes. Cada habitante debe tocar una vez «Activar voz de La Jefa» en su celular para que su teléfono permita el audio.</p>
               <textarea id="jefaSayInput" rows="3" maxlength="280" placeholder="Ejemplo: Habitantes, atención. Esta noche nadie duerme tranquilo." class="w-full px-4 py-3 rounded-2xl bg-black/50 border border-white/15 text-sm text-white" oninput="jefaSayDraft=this.value">${escapeHtml(jefaSayDraft)}</textarea>
               <button type="button" onclick="sendJefaSay()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-400 text-black font-black text-sm cursor-pointer">📣 Decirlo con la voz de La Jefa</button>
-              <p class="text-xs text-slate-200 font-bold">Frases rápidas con la voz de La Jefa que te gustó:</p>
-              <div class="flex flex-wrap gap-2">
+              <details class="rounded-3xl border border-amber-400/40 bg-black/40 overflow-hidden">
+                <summary class="px-5 py-4 cursor-pointer list-none flex items-center justify-between gap-3 bg-gradient-to-r from-amber-500/25 to-rose-500/25">
+                  <span class="text-base font-black text-white">🎙️ Frases rápidas con la voz de La Jefa</span>
+                  <span class="text-amber-300 font-black text-sm">Toca para desplegar ▾</span>
+                </summary>
+                <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 ${[
                   'Habitantes, atención. Soy La Jefa.',
                   'Habitantes, atención. Esta noche nadie duerme tranquilo.',
@@ -2320,8 +2324,9 @@
                   'Habitantes, esta es su última oportunidad.',
                   'Habitantes, la decisión final es mía. Soy La Jefa.',
                   'Gracias, habitantes. Eso es todo por ahora.'
-                ].map((phrase) => `<button type="button" onclick="sendJefaPreset(this.dataset.phrase)" data-phrase="${escapeHtml(phrase)}" class="px-3 py-2 rounded-xl bg-white/10 border border-amber-400/50 text-xs font-bold text-white cursor-pointer">${escapeHtml(phrase)}</button>`).join('')}
-              </div>
+                ].map((phrase) => `<button type="button" onclick="sendJefaPreset(this.dataset.phrase)" data-phrase="${escapeHtml(phrase)}" class="px-4 py-3 rounded-2xl bg-gradient-to-r from-purple-900/80 to-slate-800 border border-amber-400/50 text-sm font-bold text-white text-left cursor-pointer hover:brightness-125">${escapeHtml(phrase)}</button>`).join('')}
+                </div>
+              </details>
             </div>
 
             <div id="hostDuelCard" class="scroll-mt-44">${renderWeeklyDuelCard('host')}</div>
