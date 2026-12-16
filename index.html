@@ -1073,6 +1073,7 @@
           audio.src = clip;
           audio.playbackRate = 1;
           audio.play().catch(fallback);
+          setTimeout(() => { if (!done && audio.currentTime < 0.1) { try { audio.pause(); } catch (_) {} fallback(); } }, 2200);
           setTimeout(finish, 12000);
           return finish;
         }
@@ -1135,6 +1136,7 @@
           audio.src = clip;
           audio.playbackRate = 1;
           audio.play().catch(fallback);
+          setTimeout(() => { if (!done && audio.currentTime < 0.1) { try { audio.pause(); } catch (_) {} fallback(); } }, 2200);
           setTimeout(finish, 12000);
           return finish;
         }
@@ -1159,7 +1161,7 @@
           audio.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es-MX&q=${encodeURIComponent(chunk)}`;
           audio.playbackRate = 0.92;
           try { audio.preservesPitch = false; } catch (_) {}
-          const watchdog = setTimeout(() => { if (generation === jefaSpeechGeneration && !done && audio.paused) fallback(); }, 6000);
+          const watchdog = setTimeout(() => { if (generation === jefaSpeechGeneration && !done && (audio.paused || audio.currentTime < 0.1)) { try { audio.pause(); } catch (_) {} fallback(); } }, 2500);
           audio.onplaying = () => clearTimeout(watchdog);
           audio.play().catch(fallback);
         };
