@@ -1252,9 +1252,20 @@
           document.body.appendChild(btn);
         }
         btn.onclick = () => {
-          const audio = new Audio(`https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=es-MX&q=${encodeURIComponent(String(text).slice(0, 180))}`);
-          audio.playbackRate = 0.9;
-          audio.play().then(() => btn.remove()).catch(() => showToast('Toca otra vez para escuchar a La Jefa.', 'info'));
+          const q = encodeURIComponent(String(text).slice(0, 180));
+          const urls = [
+            `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=es-MX&q=${q}`,
+            `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es-MX&q=${q}`
+          ];
+          let i = 0;
+          const tryPlay = () => {
+            const audio = new Audio(urls[i]);
+            audio.playbackRate = 0.9;
+            audio.onplaying = () => btn.remove();
+            audio.onerror = () => { i += 1; if (i < urls.length) tryPlay(); else showToast('La voz no cargó. Revisa tu internet y toca otra vez.', 'warning'); };
+            audio.play().catch(() => { i += 1; if (i < urls.length) tryPlay(); else showToast('La voz no cargó. Revisa tu internet y toca otra vez.', 'warning'); });
+          };
+          tryPlay();
         };
         btn.style.display = 'block';
       }
