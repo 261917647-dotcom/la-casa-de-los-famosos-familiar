@@ -1001,38 +1001,36 @@
         } catch (_) {}
       }
 
-      // Voz de chavo joven, extrovertido, risueño y con liderazgo.
-      // Regla dura: nunca una voz de mujer. Si el celular no expone una voz
-      // masculina en español, se usa una voz masculina de otro idioma antes
-      // que caer en la voz femenina predeterminada en español.
+      // Voz de La Jefa: mujer grave, con autoridad y suspenso, estilo gala.
+      // Principal: voz natural en línea (Dalia, español de México).
+      // Respaldo: la mejor voz femenina del celular, tono grave y pausado.
+      let activeJefaAudio = null;
+      let activeJefaWs = null;
+      let jefaSpeechGeneration = 0;
+
       function pickJefaVoice() {
         if (!('speechSynthesis' in window)) return null;
         const voices = window.speechSynthesis.getVoices?.() || [];
         if (!voices.length) return null;
         const locale = (voice) => String(voice.lang || '').toLowerCase().replace(/_/g, '-');
-        const maleNames = /jorge|diego|juan|carlos|miguel|pablo|andr[eé]s|alejandro|enrique|ra[uú]l|[aá]lvaro|mario|pedro|luis|fernando|ricardo|sergio|h[eé]ctor|tom[aá]s|mateo|santiago|gabriel|daniel|david|javier|manuel|antonio|francisco|jos[eé]|mart[ií]n|nicol[aá]s|sebasti[aá]n|emilio|bruno|iv[aá]n|[oó]scar|rub[eé]n|adri[aá]n|cristian|eduardo|felipe|gonzalo|ignacio|joaqu[ií]n|leonardo|marcos|rafael|rodrigo|salvador|vicente|v[ií]ctor|teo|luciano|gerardo|cecilio|liberto|pelayo|yago|aaron|alex|fred|ralph|arthur|brian|christopher|eric|george|guy|james|liam|matthew|noah|oliver|ryan|thomas|william|male|masculin|hombre/i;
-        const femaleNames = /paulina|m[oó]nica|dalia|sabina|luciana|ximena|camila|sof[ií]a|mar[ií]a|elena|carmen|laura|isabel|fernanda|valentina|beatriz|candela|carlota|larissa|marina|nuria|renata|angelica|ang[eé]lica|francisca|esperanza|soledad|female|femenin|mujer|samantha|karen|moira|fiona|veena|zira|aria|jenny|sara|emma|ava|allison|susan|catherine|joana/i;
-        const isMale = (voice) => maleNames.test(voice.name) && !femaleNames.test(voice.name);
-        const isFemale = (voice) => femaleNames.test(voice.name);
+        const femaleNames = /paulina|m[oó]nica|dalia|sabina|luciana|ximena|camila|sof[ií]a|mar[ií]a|elena|carmen|laura|isabel|fernanda|valentina|beatriz|candela|carlota|larissa|marina|nuria|renata|ang[eé]lica|francisca|esperanza|soledad|female|femenin|mujer/i;
         const score = (voice) => {
-          const name = voice.name;
           const spanish = /^es(-|$)/.test(locale(voice)) ? 200 : 0;
-          const accent = /^es-(mx|419)(-|$)/.test(locale(voice)) ? 30 : /^es-(ar|cl|co|pe|ve|pr|us)(-|$)/.test(locale(voice)) ? 20 : 0;
-          const quality = /natural|neural/i.test(name) ? 60 : /premium|enhanced|mejorad/i.test(name) ? 45 : voice.localService === false ? 15 : 0;
-          const character = /young|juvenil|joven|cheerful|alegre|energetic|energ[eé]tic/i.test(name) ? 25 : /deep|grave|serious|serio|narrator|narrador/i.test(name) ? -35 : 0;
+          const accent = /^es-(mx|419)(-|$)/.test(locale(voice)) ? 40 : /^es-(ar|cl|co|pe|ve|pr|us)(-|$)/.test(locale(voice)) ? 20 : 0;
+          const quality = /natural|neural/i.test(voice.name) ? 80 : /premium|enhanced|mejorad/i.test(voice.name) ? 55 : voice.localService === false ? 20 : 0;
+          const character = /deep|grave|warm|c[aá]lid/i.test(voice.name) ? 20 : 0;
           return spanish + accent + quality + character;
         };
-        const males = voices.filter(isMale).sort((a, b) => score(b) - score(a));
-        if (males.length) return males[0];
-        const unknownSpanish = voices.filter((voice) => /^es(-|$)/.test(locale(voice)) && !isFemale(voice)).sort((a, b) => score(b) - score(a));
-        return unknownSpanish[0] || null;
+        const females = voices.filter((voice) => femaleNames.test(voice.name)).sort((a, b) => score(b) - score(a));
+        if (females.length) return females[0];
+        const spanish = voices.filter((voice) => /^es(-|$)/.test(locale(voice))).sort((a, b) => score(b) - score(a));
+        return spanish[0] || null;
       }
 
-      function createJefaUtterance(text, rate = 1.07, pitch = 0.98) {
+      function createJefaUtterance(text, rate = 0.94, pitch = 0.92) {
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = 'es-MX';
         utterance.rate = rate;
-        // Tono natural de chavo: nada de pitch alto, que feminiza la voz.
         utterance.pitch = pitch;
         const preferredVoice = pickJefaVoice();
         if (preferredVoice) {
@@ -1042,74 +1040,111 @@
         return utterance;
       }
 
+      function stopJefaNeuralSpeech() {
+        jefaSpeechGeneration++;
+        try { activeJefaAudio?.pause(); } catch (_) {}
+        activeJefaAudio = null;
+        try { activeJefaWs?.close(); } catch (_) {}
+        activeJefaWs = null;
+      }
+
+      async function edgeTtsAudioUrl(text) {
+        const token = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
+        let ticks = Math.floor(Date.now() / 1000) + 11644473600;
+        ticks -= ticks % 300;
+        ticks *= 10000000;
+        const hashBuffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${ticks}${token}`));
+        const gec = [...new Uint8Array(hashBuffer)].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+        const url = `wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=${token}&Sec-MS-GEC=${gec}&Sec-MS-GEC-Version=1-130.0.2849.68`;
+        const escapeXml = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        return await new Promise((resolve, reject) => {
+          const ws = new WebSocket(url);
+          activeJefaWs = ws;
+          ws.binaryType = 'arraybuffer';
+          const chunks = [];
+          const timer = setTimeout(() => { try { ws.close(); } catch (_) {} reject(new Error('tts-timeout')); }, 9000);
+          ws.onopen = () => {
+            ws.send('Content-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":false,"wordBoundaryEnabled":false},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}');
+            const requestId = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+            const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='es-MX'><voice name='es-MX-DaliaNeural'><prosody pitch='-4Hz' rate='-6%' volume='+0%'>${escapeXml(text)}</prosody></voice></speak>`;
+            ws.send(`X-RequestId:${requestId}\r\nContent-Type:application/ssml+xml\r\nPath:ssml\r\n\r\n${ssml}`);
+          };
+          ws.onmessage = (event) => {
+            if (typeof event.data === 'string') {
+              if (event.data.includes('Path:turn.end')) {
+                clearTimeout(timer);
+                try { ws.close(); } catch (_) {}
+                if (activeJefaWs === ws) activeJefaWs = null;
+                if (chunks.length) resolve(URL.createObjectURL(new Blob(chunks, { type: 'audio/mpeg' })));
+                else reject(new Error('tts-empty'));
+              }
+              return;
+            }
+            const view = new DataView(event.data);
+            const headerLength = view.getUint16(0);
+            const header = new TextDecoder().decode(new Uint8Array(event.data, 2, headerLength));
+            if (header.includes('Path:audio')) chunks.push(new Uint8Array(event.data, 2 + headerLength));
+          };
+          ws.onerror = () => { clearTimeout(timer); reject(new Error('tts-error')); };
+        });
+      }
+
+      // Habla con la voz natural de La Jefa; si no hay conexión, usa la del celular.
+      function speakJefaText(text, onDone) {
+        const generation = ++jefaSpeechGeneration;
+        let done = false;
+        const finish = () => { if (!done) { done = true; if (typeof onDone === 'function') onDone(); } };
+        const fallback = () => {
+          if (generation !== jefaSpeechGeneration || done) return;
+          try {
+            if (!('speechSynthesis' in window)) { finish(); return; }
+            const utterance = createJefaUtterance(text);
+            utterance.onend = finish;
+            utterance.onerror = finish;
+            window.speechSynthesis.speak(utterance);
+            setTimeout(finish, Math.min(9000, Math.max(2600, text.length * 85 + 1200)));
+          } catch (_) { finish(); }
+        };
+        edgeTtsAudioUrl(text)
+          .then((audioUrl) => {
+            if (generation !== jefaSpeechGeneration) { URL.revokeObjectURL(audioUrl); return; }
+            const audio = new Audio(audioUrl);
+            activeJefaAudio = audio;
+            audio.onended = () => { URL.revokeObjectURL(audioUrl); finish(); };
+            audio.onerror = () => { URL.revokeObjectURL(audioUrl); fallback(); };
+            audio.play().catch(fallback);
+          })
+          .catch(fallback);
+        return finish;
+      }
+
       window.testJefaVoice = function () {
-        try {
-          if (!('speechSynthesis' in window)) return;
-          window.speechSynthesis.cancel();
-          const speak = () => window.speechSynthesis.speak(
-            createJefaUtterance('¡Qué onda, habitantes! Soy La Jefa. ¡A darle con todo, que hoy se pone buenísima la casa!', 1.07, 0.98)
-          );
-          if ((window.speechSynthesis.getVoices?.() || []).length) speak();
-          else setTimeout(speak, 700);
-        } catch (_) {}
+        try { window.speechSynthesis?.cancel(); } catch (_) {}
+        stopJefaNeuralSpeech();
+        speakJefaText('Habitantes, atención. Soy La Jefa. Esta noche, uno de ustedes quedará en la placa de nominados.');
       };
 
       function speakAsLaJefa(textToSpeak, onFinishCallback = null) {
-        try {
-          if (!('speechSynthesis' in window) || !textToSpeak) {
-            if (typeof onFinishCallback === 'function') {
-              galaVideoTimers.push(setTimeout(onFinishCallback, 1600));
-            }
-            return;
+        const tokenAtStart = galaSequenceToken;
+        stopGalaDuelSpeech();
+        try { window.speechSynthesis?.cancel(); } catch (_) {}
+        let finished = false;
+        const finishOnce = () => {
+          if (finished) return;
+          finished = true;
+          activeJefaUtterance = null;
+          if (tokenAtStart === galaSequenceToken && typeof onFinishCallback === 'function') {
+            onFinishCallback();
+          } else if (tokenAtStart === galaSequenceToken) {
+            speakGalaDuelAnnouncement();
           }
-
-          const tokenAtStart = galaSequenceToken;
-          stopGalaDuelSpeech();
-          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-            window.speechSynthesis.cancel();
-          }
-
-          let finished = false;
-          const keepAlive = setInterval(() => {
-            try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (_) {}
-          }, 4000);
-          const finishOnce = () => {
-            if (finished) return;
-            finished = true;
-            clearInterval(keepAlive);
-            activeJefaUtterance = null;
-            if (tokenAtStart === galaSequenceToken && typeof onFinishCallback === 'function') {
-              onFinishCallback();
-            }
-            if (tokenAtStart === galaSequenceToken) speakGalaDuelAnnouncement();
-          };
-
-          const utterance = createJefaUtterance(textToSpeak);
-          activeJefaUtterance = utterance;
-
-          utterance.onend = () => {
-            galaVideoTimers.push(setTimeout(finishOnce, 180));
-          };
-          utterance.onerror = () => {
-            galaVideoTimers.push(setTimeout(finishOnce, 600));
-          };
-
-          // Respaldo de seguridad por si algún navegador móvil no dispara onend
-          const estimatedMs = Math.min(5200, Math.max(1900, textToSpeak.length * 68 + 850));
-          galaVideoTimers.push(setTimeout(finishOnce, estimatedMs));
-
-          galaVideoTimers.push(
-            setTimeout(() => {
-              if (tokenAtStart === galaSequenceToken) {
-                window.speechSynthesis.speak(utterance);
-              }
-            }, 90)
-          );
-        } catch (_) {
-          if (typeof onFinishCallback === 'function') {
-            galaVideoTimers.push(setTimeout(onFinishCallback, 1600));
-          }
-        }
+        };
+        activeJefaUtterance = { text: textToSpeak };
+        // Respaldo garantizado: la secuencia avanza aunque el audio falle.
+        galaVideoTimers.push(setTimeout(finishOnce, Math.min(8000, Math.max(3000, textToSpeak.length * 95 + 2200))));
+        speakJefaText(textToSpeak, () => {
+          galaVideoTimers.push(setTimeout(finishOnce, 250));
+        });
       }
 
       try { window.speechSynthesis?.getVoices?.(); } catch (_) {}
@@ -2498,7 +2533,7 @@
       function galaDuelVoiceStatus() {
         if (!galaDuelSpeechSupported()) return 'La voz no está disponible en este navegador. Sigue el anuncio en pantalla.';
         const voice = pickJefaVoice();
-        const voiceLabel = voice ? `Voz de chavo: ${voice.name} (${voice.lang})` : 'Buscando voz de chavo en tu celular…';
+        const voiceLabel = voice ? `Voz de La Jefa natural en línea · respaldo: ${voice.name}` : 'Voz de La Jefa natural en línea';
         return duelAudioBlocked ? `${voiceLabel}. Si el audio no se reproduce, toca «Escuchar anuncio completo».` : voiceLabel;
       }
       function setDuelAnnouncementText(text) {
@@ -2512,6 +2547,7 @@
         duelSpeechQueue = [];
         duelSpeechCurrent = null;
         try { window.speechSynthesis?.cancel(); } catch (_) {}
+        stopJefaNeuralSpeech();
       }
       function playNextDuelAnnouncement() {
         if (duelSpeechCurrent || currentView !== 'gala' || document.hidden || !galaDuelSpeechSupported()) return;
@@ -2542,11 +2578,8 @@
           duelSpeechTimer = setTimeout(playNextDuelAnnouncement, 380);
         };
         try {
-          // Voz de chavo extrovertido, risueño y con liderazgo: selección en createJefaUtterance.
-          const utterance = createJefaUtterance(next.text, 1.07, 0.98);
-          utterance.onend = () => finish(false);
-          utterance.onerror = () => finish(true);
-          window.speechSynthesis.speak(utterance);
+          // Voz natural de La Jefa, con respaldo de la voz del celular.
+          speakJefaText(next.text, () => finish(false));
           // Respaldo si el navegador no dispara onend.
           clearTimeout(duelSpeechTimer);
           const keepAlive = setInterval(() => { try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (_) {} }, 4000);
@@ -2653,7 +2686,7 @@
           ${location === 'gala' ? `
             <div class="flex flex-wrap items-center gap-2">
               ${galaDuelSpeechSupported() && tournament ? `<button type="button" onclick="speakGalaDuelAnnouncement(true)" class="${buttonClass} border border-white/15 bg-white/10 text-amber-200">🔊 Escuchar anuncio completo</button>` : ''}
-              ${galaDuelSpeechSupported() ? `<button type="button" onclick="testJefaVoice()" class="${buttonClass} border border-amber-400/40 bg-amber-400/15 text-amber-200">🎙️ Probar voz de chavo</button>` : ''}
+              ${galaDuelSpeechSupported() ? `<button type="button" onclick="testJefaVoice()" class="${buttonClass} border border-amber-400/40 bg-amber-400/15 text-amber-200">🎙️ Probar voz de La Jefa</button>` : ''}
               <p id="galaDuelVoiceStatus" class="text-xs text-slate-300" role="status">${galaDuelVoiceStatus()}</p>
             </div>` : ''}
           ${rounds.length ? `
