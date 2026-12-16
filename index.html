@@ -1,0 +1,2693 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>La Casa de los Famosos - Edición Familiar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+        background: radial-gradient(circle at top, #1d1035 0%, #0b0714 55%, #06040b 100%);
+        color: #f8fafc;
+        min-height: 100vh;
+      }
+      .font-display {
+        font-family: 'Cinzel', serif;
+      }
+      .gold-text {
+        background: linear-gradient(135deg, #fde68a 0%, #f59e0b 48%, #fef08a 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .glass-card {
+        background: rgba(17, 12, 34, 0.82);
+        backdrop-filter: blur(14px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      }
+      @keyframes enterFade {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .animate-enter {
+        animation: enterFade 0.25s ease-out;
+      }
+      @keyframes spotlightPulse {
+        0%, 100% {
+          box-shadow: 0 0 35px rgba(251, 191, 36, 0.28), inset 0 0 40px rgba(168, 85, 247, 0.22);
+        }
+        50% {
+          box-shadow: 0 0 65px rgba(251, 191, 36, 0.55), inset 0 0 60px rgba(244, 63, 94, 0.3);
+        }
+      }
+      .gala-stage-glow {
+        animation: spotlightPulse 2.4s infinite ease-in-out;
+      }
+      @keyframes dramaticPop {
+        0% {
+          opacity: 0;
+          transform: scale(0.78) translateY(14px);
+        }
+        70% {
+          opacity: 1;
+          transform: scale(1.04) translateY(0);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
+      }
+      .animate-dramatic-pop {
+        animation: dramaticPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+    </style>
+  </head>
+  <body class="antialiased selection:bg-amber-400 selection:text-black">
+    <!-- Encabezado Principal -->
+    <header class="sticky top-0 z-40 border-b border-amber-400/20 bg-[#0c081a]/90 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full bg-rose-600/30 border border-rose-400/40 text-rose-200 text-[10px] font-black uppercase tracking-wider">
+              En Vivo
+            </span>
+            <span id="headerRoomCodePill" class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-slate-200 text-[10px] font-black uppercase tracking-wider">
+              SALA: CASA-842
+            </span>
+            <span id="headerWeekBadge" class="text-xs font-black text-amber-300 tracking-wider">
+              SEMANA 1
+            </span>
+          </div>
+          <h1 class="font-display text-2xl sm:text-3xl font-black gold-text tracking-wide leading-tight">
+            LA CASA DE LOS FAMOSOS
+          </h1>
+          <p class="text-[11px] text-slate-400">
+            Edición Familiar • Control Exclusivo de La Jefa y Acceso por Celular
+          </p>
+        </div>
+
+        <nav id="topNavButtons" class="flex items-center gap-2 flex-wrap"></nav>
+      </div>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+      <!-- Barra de Estado de Sincronización -->
+      <div
+        id="connectionStatusBar"
+        class="glass-card rounded-2xl px-4 py-3 border border-white/10 flex flex-wrap items-center justify-between gap-2"
+      ></div>
+
+      <!-- ========================================================= -->
+      <!-- VISTA 1: LA CASA (ESCENARIO PRINCIPAL)                    -->
+      <!-- ========================================================= -->
+      <section id="viewStage" class="space-y-6 animate-enter">
+        <div class="glass-card rounded-3xl p-4 sm:p-6 border border-amber-400/20 space-y-5">
+          <!-- Barra Rápida de Acciones de La Casa -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <span
+              id="stageVotingStatusBadge"
+              class="px-3.5 py-1.5 rounded-full bg-rose-500/20 border border-rose-400/35 text-xs font-bold text-rose-200"
+            >
+              🔒 Confesionario Cerrado
+            </span>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" onclick="startNewGameFromZero()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-xs font-bold text-emerald-200 transition cursor-pointer">
+                🆕 Nuevo Juego
+              </button>
+              <button type="button" onclick="openQrModal()" class="px-3.5 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-xs font-bold text-amber-300 transition cursor-pointer">
+                📲 Invitar con QR
+              </button>
+              <button type="button" onclick="openPlayerMobileView()" class="px-3.5 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-xs font-bold text-purple-200 transition cursor-pointer">
+                📱 Votar desde Celular
+              </button>
+            </div>
+          </div>
+
+          <!-- Grid Principal de Habitantes: Cuarto Luna y Cuarto Sol -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Cuarto Luna -->
+            <div class="glass-card rounded-3xl p-5 sm:p-6 border-indigo-400/25">
+              <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-10 h-10 rounded-2xl bg-indigo-500/25 border border-indigo-400/40 flex items-center justify-center text-xl">🌙</span>
+                  <div>
+                    <h3 class="font-display text-xl font-black text-indigo-200">Cuarto Luna</h3>
+                    <p class="text-xs text-slate-400">Estrategia, sigilo y lealtad nocturna</p>
+                  </div>
+                </div>
+                <span id="lunaCountBadge" class="px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/35 text-xs font-black text-indigo-200">0</span>
+              </div>
+              <div id="lunaPlayersList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- Cuarto Sol -->
+            <div class="glass-card rounded-3xl p-5 sm:p-6 border-amber-400/25">
+              <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-10 h-10 rounded-2xl bg-amber-500/25 border border-amber-400/40 flex items-center justify-center text-xl">☀️</span>
+                  <div>
+                    <h3 class="font-display text-xl font-black text-amber-200">Cuarto Sol</h3>
+                    <p class="text-xs text-slate-400">Energía, alianza y fuerza frontal</p>
+                  </div>
+                </div>
+                <span id="solCountBadge" class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/35 text-xs font-black text-amber-200">0</span>
+              </div>
+              <div id="solPlayersList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VISTA 2: CELULAR DEL HABITANTE                            -->
+      <!-- ========================================================= -->
+      <section id="viewMobile" class="hidden space-y-6 animate-enter"></section>
+
+      <!-- ========================================================= -->
+      <!-- VISTA 3: PANEL SECRETO DE LA JEFA                         -->
+      <!-- ========================================================= -->
+      <section id="viewHost" class="hidden space-y-6 animate-enter"></section>
+
+      <!-- ========================================================= -->
+      <!-- VISTA 4: PANEL DE GALA (NOMINADOS Y VIDEO DE REVELACIÓN)  -->
+      <!-- ========================================================= -->
+      <section id="viewGala" class="hidden space-y-6 animate-enter"></section>
+    </main>
+
+    <!-- Modales y Toast -->
+    <div id="qrModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"></div>
+    <div id="eliminationModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4"></div>
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+      // =========================================================
+      // CONSTANTES BASE Y UTILIDADES DE CÓDIGO DE SALA
+      // =========================================================
+      const DEFAULT_HOST_PIN = '1234';
+      const STORAGE_PREFIX = 'lcdlf_fam_v10_';
+      const NTFY_TOPIC_PREFIX = 'lcdlf_fam_v10_';
+
+      function sanitizeRoomCode(raw) {
+        const cleaned = String(raw || '')
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9-]/g, '')
+          .slice(0, 16);
+        return cleaned.length >= 2 ? cleaned : 'CASA-842';
+      }
+
+      // =========================================================
+      // SINCRONIZACIÓN EN LA NUBE (WEBSOCKET MQTT + NTFY.SH)
+      // =========================================================
+      const MQTT_BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
+      let mqttClient = null;
+      let mqttConnected = false;
+      let ntfyConnected = false;
+      let subscribedMqttTopic = '';
+      const seenCloudEventIds = new Set();
+
+      function getMqttTopic(code = currentRoomCode) {
+        const clean = sanitizeRoomCode(code).toLowerCase().replace(/[^a-z0-9-]/g, '');
+        return `lcdlf/familiar/v10/${clean}`;
+      }
+
+      function getNtfyTopicUrl(code = currentRoomCode, mirror = false) {
+        const clean = sanitizeRoomCode(code).toLowerCase().replace(/[^a-z0-9]/g, '');
+        return `https://ntfy.sh/${NTFY_TOPIC_PREFIX}${clean}${mirror ? '_m2' : ''}`;
+      }
+
+      function refreshSyncConnectionFlag() {
+        isSyncConnected = Boolean(mqttConnected || ntfyConnected);
+        updateConnectionBar();
+      }
+
+      function updateConnectionBar() {
+        const bar = document.getElementById('connectionStatusBar');
+        if (!bar) return;
+        const activeCount = players.filter((p) => !p.eliminated).length;
+        const totalCount = players.length;
+        const dotClass = isSyncConnected ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400';
+        const statusLabel = isSyncConnected ? 'Sincronizado en vivo' : 'Conectando con la nube';
+        const detailLabel = isSyncConnected
+          ? 'Los registros, fotos y votos se actualizan en tiempo real.'
+          : 'Reintentando conexión automática con la sala...';
+
+        bar.innerHTML = `
+          <div class="flex items-center gap-2.5 flex-wrap text-xs">
+            <span class="w-2.5 h-2.5 rounded-full ${dotClass}"></span>
+            <strong class="text-white">Sala ${escapeHtml(currentRoomCode)} · ${statusLabel} (${activeCount} activos de ${totalCount} registrados)</strong>
+            <span class="text-slate-400">${detailLabel}</span>
+          </div>
+          <button type="button" onclick="manualSyncNow()" class="px-3.5 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-xs font-bold text-amber-200 transition cursor-pointer">
+            🔄 Sincronizar ahora
+          </button>
+        `;
+      }
+
+      window.openHostPanel = function () {
+        setView('host');
+      };
+
+      window.unlockHostWithPin = function () {
+        const inp = document.getElementById('hostPinUnlockInput');
+        const entered = inp ? inp.value.trim() : '';
+        const expected = String(roomData.hostPin || DEFAULT_HOST_PIN).trim();
+        if (entered === expected) {
+          hostUnlockedForSession = true;
+          renderHostView();
+          refreshWeeklyDuel();
+          showToast('👑 Bienvenida al Panel Secreto de La Jefa.', 'success');
+        } else {
+          showToast('❌ PIN incorrecto. Intenta de nuevo.', 'error');
+        }
+      };
+
+      function initMqttRealtimeClient() {
+        if (typeof mqtt === 'undefined' || !mqtt.connect) return;
+        try {
+          const clientId = `lcdlf_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
+          mqttClient = mqtt.connect(MQTT_BROKER_URL, {
+            clientId,
+            clean: true,
+            connectTimeout: 8000,
+            reconnectPeriod: 2500,
+            keepalive: 30
+          });
+
+          mqttClient.on('connect', () => {
+            mqttConnected = true;
+            refreshSyncConnectionFlag();
+            subscribeMqttToCurrentRoom(true);
+          });
+
+          mqttClient.on('reconnect', () => {
+            subscribeMqttToCurrentRoom(false);
+          });
+
+          mqttClient.on('close', () => {
+            mqttConnected = false;
+            refreshSyncConnectionFlag();
+          });
+
+          mqttClient.on('error', () => {
+            mqttConnected = false;
+            refreshSyncConnectionFlag();
+          });
+
+          mqttClient.on('message', (topic, messageBuffer) => {
+            try {
+              const rawStr = messageBuffer ? messageBuffer.toString() : '';
+              if (!rawStr) return;
+              const payload = JSON.parse(rawStr);
+              if (!payload || typeof payload !== 'object') return;
+              if (payload.eventId && seenCloudEventIds.has(payload.eventId)) return;
+              if (payload.eventId) seenCloudEventIds.add(payload.eventId);
+
+              if (payload.type === 'sync_request') {
+                if (players.length > 0) {
+                  broadcastSnapshot();
+                }
+                return;
+              }
+
+              if (applyIncomingCloudPayload(payload)) {
+                saveLocalState();
+                renderEverything();
+              }
+            } catch (_) {}
+          });
+        } catch (err) {
+          console.warn('MQTT no disponible, usando respaldo HTTP:', err);
+        }
+      }
+
+      function subscribeMqttToCurrentRoom(requestStateAfter = true) {
+        if (!mqttClient || !mqttConnected) return;
+        const targetTopic = getMqttTopic(currentRoomCode);
+        if (subscribedMqttTopic && subscribedMqttTopic !== targetTopic) {
+          try {
+            mqttClient.unsubscribe(subscribedMqttTopic);
+          } catch (_) {}
+        }
+        subscribedMqttTopic = targetTopic;
+        mqttClient.subscribe(targetTopic, { qos: 1 }, () => {
+          if (requestStateAfter) {
+            publishCloudMessage({ type: 'sync_request' });
+            if (players.length > 0) {
+              broadcastSnapshot();
+            }
+          }
+        });
+      }
+
+      function compressPhotoDataUrl(dataUrl, maxDim = 56, quality = 0.52) {
+        return new Promise((resolve) => {
+          if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+            resolve('');
+            return;
+          }
+          if (dataUrl.length <= 2200) {
+            resolve(dataUrl);
+            return;
+          }
+          const img = new Image();
+          img.onload = function () {
+            try {
+              const canvas = document.createElement('canvas');
+              const ratio = Math.min(maxDim / img.width, maxDim / img.height, 1);
+              canvas.width = Math.max(24, Math.round(img.width * ratio));
+              canvas.height = Math.max(24, Math.round(img.height * ratio));
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              let out = canvas.toDataURL('image/jpeg', quality);
+              if (out.length > 2400) {
+                out = canvas.toDataURL('image/jpeg', 0.35);
+              }
+              resolve(out.length <= 2800 ? out : '');
+            } catch (_) {
+              resolve('');
+            }
+          };
+          img.onerror = function () {
+            resolve('');
+          };
+          img.src = dataUrl;
+        });
+      }
+
+      async function publishCloudMessage(payloadObj) {
+        const eventId = payloadObj.eventId || `evt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        seenCloudEventIds.add(eventId);
+        const envelope = {
+          ...payloadObj,
+          eventId,
+          roomCode: currentRoomCode,
+          sentAt: Date.now()
+        };
+        const bodyStr = JSON.stringify(envelope);
+
+        // 1) Publicación instantánea por WebSocket MQTT en vivo
+        if (mqttClient && mqttConnected) {
+          try {
+            mqttClient.publish(getMqttTopic(currentRoomCode), bodyStr, { qos: 1, retain: payloadObj.type === 'room_state' });
+          } catch (_) {}
+        }
+
+        // 2) Publicación paralela en historial HTTP ntfy.sh para dispositivos que entren después
+        try {
+          const res = await fetch(getNtfyTopicUrl(currentRoomCode, false), {
+            method: 'POST',
+            body: bodyStr
+          });
+          if (res.ok) {
+            ntfyConnected = true;
+            refreshSyncConnectionFlag();
+          }
+        } catch (err) {
+          console.warn('Error publicando en respaldo ntfy:', err);
+        }
+      }
+
+      async function broadcastSinglePlayer(playerObj) {
+        if (!playerObj) return;
+        const compactPhoto = await compressPhotoDataUrl(playerObj.photo || '');
+        const cleanPlayer = {
+          id: playerObj.id,
+          name: playerObj.name,
+          room: playerObj.room,
+          photo: compactPhoto,
+          immune: Boolean(playerObj.immune),
+          nominated: Boolean(playerObj.nominated),
+          eliminated: Boolean(playerObj.eliminated),
+          eliminatedWeek: playerObj.eliminatedWeek || null,
+          updatedAt: playerObj.updatedAt || Date.now()
+        };
+        await publishCloudMessage({
+          type: 'player_upsert',
+          gameId: roomData.gameId,
+          player: cleanPlayer
+        });
+        // También actualiza el estado retenido completo para nuevos dispositivos
+        await broadcastSnapshot();
+      }
+
+      function readRoomCodeFromLocation() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const qRoom = params.get('room');
+          if (qRoom && qRoom.trim().length >= 2) return sanitizeRoomCode(qRoom);
+          if (window.location.hash && window.location.hash.includes('room=')) {
+            const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+            const hRoom = hashParams.get('room');
+            if (hRoom && hRoom.trim().length >= 2) return sanitizeRoomCode(hRoom);
+          }
+          const saved = localStorage.getItem(`${STORAGE_PREFIX}active_room`);
+          if (saved && saved.trim().length >= 2) return sanitizeRoomCode(saved);
+        } catch (_) {}
+        return 'CASA-842';
+      }
+
+      function readRoleFromLocation() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          return params.get('role') === 'player' ? 'player' : 'host';
+        } catch (_) {
+          return 'host';
+        }
+      }
+
+      let currentRoomCode = readRoomCodeFromLocation();
+      let initialRole = readRoleFromLocation();
+      let currentView = initialRole === 'player' ? 'mobile' : 'stage';
+      let players = [];
+      let votes = [];
+      let roomData = {
+        week: 1,
+        votingOpen: false,
+        showPublicNominees: false,
+        hostPin: DEFAULT_HOST_PIN,
+        lastEliminated: null,
+        resetTs: 0,
+        gameId: 'game_default',
+        weeklyDuel: null,
+        nomineeReveal: null
+      };
+
+      // Suspenso de nominados: nadie se marca en placa hasta que La Jefa lo revela.
+      function getNomineeReveal() {
+        const r = roomData.nomineeReveal;
+        if (!r || Number(r.week) !== Number(roomData.week) || !Array.isArray(r.revealedIds)) {
+          return { week: Number(roomData.week) || 1, revealedIds: [], updatedAt: 0 };
+        }
+        return r;
+      }
+      function isNomineeRevealed(player) {
+        return Boolean(player?.nominated) && getNomineeReveal().revealedIds.includes(player.id);
+      }
+      function setNomineeRevealed(playerId, revealed = true) {
+        const current = getNomineeReveal();
+        const ids = new Set(current.revealedIds);
+        if (revealed) ids.add(playerId); else ids.delete(playerId);
+        roomData.nomineeReveal = { week: Number(roomData.week) || 1, revealedIds: [...ids], updatedAt: Date.now() };
+      }
+      function resetNomineeReveal() {
+        roomData.nomineeReveal = { week: Number(roomData.week) || 1, revealedIds: [], updatedAt: Date.now() };
+      }
+
+      let hostUnlockedForSession = false;
+      let isSyncConnected = false;
+      let ntfyPollHandle = null;
+      let isPollingCloud = false;
+      const processedNtfyRowIds = new Set();
+      const photoDecodeCache = new Map();
+
+      // Selección temporal en el confesionario móvil
+      let mobileDraftVotes = { p3: '', p2: '', p1: '' };
+      let mobileDraftPhoto = '';
+      let mobileDraftRoom = 'luna';
+      let mobileDraftName = '';
+
+      function getRoomStorageKey(code) {
+        return `${STORAGE_PREFIX}room_${sanitizeRoomCode(code)}`;
+      }
+      function getLinkedPlayerStorageKey(code) {
+        return `${STORAGE_PREFIX}linked_player_${sanitizeRoomCode(code)}`;
+      }
+      function getPhotoVaultStorageKey(code) {
+        return `${STORAGE_PREFIX}photos_${sanitizeRoomCode(code)}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+        const colors = {
+          success: 'bg-emerald-950/95 border-emerald-400/50 text-emerald-100',
+          warning: 'bg-amber-950/95 border-amber-400/50 text-amber-100',
+          error: 'bg-rose-950/95 border-rose-400/50 text-rose-100',
+          info: 'bg-slate-900/95 border-purple-400/40 text-slate-100'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto max-w-sm px-4 py-3 rounded-2xl border shadow-2xl text-xs font-semibold backdrop-blur-md transition-all ${colors[type] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          setTimeout(() => el.remove(), 280);
+        }, 3600);
+      }
+
+      function getPhotoVault(code = currentRoomCode) {
+        try {
+          const raw = localStorage.getItem(getPhotoVaultStorageKey(code));
+          return raw ? JSON.parse(raw) : {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function savePlayerPhotoToVault(playerId, photoDataUrl, code = currentRoomCode) {
+        if (!playerId || !photoDataUrl || !photoDataUrl.startsWith('data:image/')) return;
+        try {
+          const vault = getPhotoVault(code);
+          vault[playerId] = photoDataUrl;
+          localStorage.setItem(getPhotoVaultStorageKey(code), JSON.stringify(vault));
+        } catch (_) {}
+      }
+
+      function renderAvatar(player, sizeClass = 'w-12 h-12 text-sm', ringClass = '') {
+        const vault = getPhotoVault();
+        const photo = (player && player.photo && player.photo.startsWith('data:image/'))
+          ? player.photo
+          : (player && vault[player.id]) || '';
+        const initials = (player && player.name ? player.name.trim().slice(0, 2).toUpperCase() : '??');
+        const bgGrad = player && player.room === 'sol'
+          ? 'from-amber-500 to-orange-600'
+          : 'from-indigo-500 to-purple-600';
+
+        if (photo) {
+          return `<img src="${photo}" alt="${escapeHtml(player.name)}" class="${sizeClass} rounded-full object-cover shrink-0 bg-slate-900 ${ringClass}" />`;
+        }
+        return `
+          <div class="${sizeClass} rounded-full bg-gradient-to-br ${bgGrad} flex items-center justify-center font-black text-white shrink-0 ${ringClass}">
+            ${escapeHtml(initials)}
+          </div>
+        `;
+      }
+
+      function saveLocalState() {
+        try {
+          localStorage.setItem(`${STORAGE_PREFIX}active_room`, currentRoomCode);
+          const payload = {
+            roomCode: currentRoomCode,
+            players,
+            votes,
+            roomData,
+            savedAt: Date.now()
+          };
+          localStorage.setItem(getRoomStorageKey(currentRoomCode), JSON.stringify(payload));
+        } catch (err) {
+          console.warn('No se pudo guardar localmente:', err);
+        }
+      }
+
+      function loadLocalState() {
+        try {
+          const raw = localStorage.getItem(getRoomStorageKey(currentRoomCode));
+          if (!raw) {
+            players = [];
+            votes = [];
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          const vault = getPhotoVault(currentRoomCode);
+          players = Array.isArray(parsed.players)
+            ? parsed.players.map((p) => ({
+                ...p,
+                photo: (p.photo && p.photo.startsWith('data:image/')) ? p.photo : (vault[p.id] || '')
+              }))
+            : [];
+          votes = Array.isArray(parsed.votes) ? parsed.votes : [];
+          if (parsed.roomData && typeof parsed.roomData === 'object') {
+            roomData = {
+              week: Number(parsed.roomData.week) || 1,
+              votingOpen: Boolean(parsed.roomData.votingOpen),
+              showPublicNominees: Boolean(parsed.roomData.showPublicNominees),
+              hostPin: parsed.roomData.hostPin || DEFAULT_HOST_PIN,
+              lastEliminated: parsed.roomData.lastEliminated || null,
+              resetTs: Number(parsed.roomData.resetTs) || 0,
+              gameId: parsed.roomData.gameId || 'game_default',
+              weeklyDuel: parsed.roomData.weeklyDuel || null,
+              nomineeReveal: parsed.roomData.nomineeReveal || null
+            };
+          }
+        } catch (err) {
+          console.warn('Error cargando estado local:', err);
+        }
+      }
+
+      function buildRoomInviteUrl(code = currentRoomCode, role = 'player') {
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('room', sanitizeRoomCode(code));
+          if (role) url.searchParams.set('role', role);
+          return url.toString();
+        } catch (_) {
+          return `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(sanitizeRoomCode(code))}&role=${role}`;
+        }
+      }
+
+      async function broadcastVoteBatch(newVotesList) {
+        if (!Array.isArray(newVotesList) || newVotesList.length === 0) return;
+        await publishCloudMessage({
+          type: 'vote_batch',
+          gameId: roomData.gameId,
+          votes: newVotesList
+        });
+      }
+
+      async function broadcastSnapshot() {
+        const vault = getPhotoVault();
+        const compactPlayers = [];
+        for (const p of players) {
+          const compactPhoto = await compressPhotoDataUrl(p.photo || vault[p.id] || '');
+          compactPlayers.push({
+            id: p.id,
+            name: p.name,
+            room: p.room,
+            photo: compactPhoto,
+            immune: Boolean(p.immune),
+            nominated: Boolean(p.nominated),
+            eliminated: Boolean(p.eliminated),
+            eliminatedWeek: p.eliminatedWeek || null,
+            updatedAt: p.updatedAt || Date.now()
+          });
+        }
+        await publishCloudMessage({
+          type: 'room_state',
+          roomData,
+          players: compactPlayers,
+          votes
+        });
+      }
+
+      async function broadcastRoomReset() {
+        await publishCloudMessage({
+          type: 'room_reset',
+          roomData
+        });
+      }
+
+      function mergeIncomingPlayer(incoming) {
+        if (!incoming || !incoming.id || !incoming.name) return false;
+        if (incoming.photo && incoming.photo.startsWith('data:image/')) {
+          savePlayerPhotoToVault(incoming.id, incoming.photo);
+        }
+        const vault = getPhotoVault();
+        const idx = players.findIndex((p) => p.id === incoming.id);
+        if (idx === -1) {
+          players.push({
+            id: incoming.id,
+            name: incoming.name,
+            room: incoming.room === 'sol' ? 'sol' : 'luna',
+            photo: incoming.photo || vault[incoming.id] || '',
+            immune: Boolean(incoming.immune),
+            nominated: Boolean(incoming.nominated),
+            eliminated: Boolean(incoming.eliminated),
+            eliminatedWeek: incoming.eliminatedWeek || null,
+            updatedAt: incoming.updatedAt || Date.now()
+          });
+          return true;
+        }
+        const existing = players[idx];
+        const incTs = Number(incoming.updatedAt) || 0;
+        const curTs = Number(existing.updatedAt) || 0;
+        let changed = false;
+        if (incTs >= curTs) {
+          if (
+            existing.name !== incoming.name ||
+            existing.room !== incoming.room ||
+            existing.immune !== Boolean(incoming.immune) ||
+            existing.nominated !== Boolean(incoming.nominated) ||
+            existing.eliminated !== Boolean(incoming.eliminated)
+          ) {
+            changed = true;
+          }
+          players[idx] = {
+            ...existing,
+            ...incoming,
+            photo: incoming.photo || existing.photo || vault[incoming.id] || ''
+          };
+        } else if (!existing.photo && (incoming.photo || vault[incoming.id])) {
+          players[idx].photo = incoming.photo || vault[incoming.id];
+          changed = true;
+        }
+        return changed;
+      }
+
+      function mergeIncomingVotes(incomingVotes) {
+        if (!Array.isArray(incomingVotes) || incomingVotes.length === 0) return false;
+        let changed = false;
+        incomingVotes.forEach((v) => {
+          if (!v || !v.voterId || !v.targetId) return;
+          const weekNum = Number(v.week) || 1;
+          const pts = Number(v.points) || 0;
+          const existingIdx = votes.findIndex(
+            (cur) => cur.voterId === v.voterId && Number(cur.week) === weekNum && Number(cur.points) === pts
+          );
+          if (existingIdx === -1) {
+            votes.push({
+              id: v.id || `v_${v.voterId}_${weekNum}_${pts}_${Date.now()}`,
+              voterId: v.voterId,
+              targetId: v.targetId,
+              points: pts,
+              week: weekNum,
+              createdAt: v.createdAt || Date.now()
+            });
+            changed = true;
+          } else if ((v.createdAt || 0) > (votes[existingIdx].createdAt || 0) && votes[existingIdx].targetId !== v.targetId) {
+            votes[existingIdx] = { ...votes[existingIdx], ...v };
+            changed = true;
+          }
+        });
+        return changed;
+      }
+
+      function applyIncomingCloudPayload(msg) {
+        if (!msg || typeof msg !== 'object') return false;
+        if (msg.roomCode && sanitizeRoomCode(msg.roomCode) !== currentRoomCode) return false;
+
+        if (msg.type === 'room_reset' && msg.roomData) {
+          const incomingReset = Number(msg.roomData.resetTs) || 0;
+          if (incomingReset > (Number(roomData.resetTs) || 0)) {
+            players = [];
+            votes = [];
+            roomData = { ...roomData, ...msg.roomData };
+            try {
+              localStorage.removeItem(getLinkedPlayerStorageKey(currentRoomCode));
+              localStorage.removeItem(getPhotoVaultStorageKey(currentRoomCode));
+            } catch (_) {}
+            return true;
+          }
+          return false;
+        }
+
+        let changed = false;
+        if (msg.type === 'player_upsert' && msg.player) {
+          const wasNew = !players.some((p) => p.id === msg.player.id);
+          if (mergeIncomingPlayer(msg.player)) {
+            changed = true;
+            if (wasNew) {
+              showToast(`🚪 ${msg.player.name} entró a La Casa (${msg.player.room === 'sol' ? '☀️ Sol' : '🌙 Luna'})`, 'success');
+            }
+          }
+        } else if (msg.type === 'vote_batch' && Array.isArray(msg.votes)) {
+          if (mergeIncomingVotes(msg.votes)) changed = true;
+        } else if (msg.type === 'room_state') {
+          if (msg.roomData && typeof msg.roomData === 'object') {
+            const incomingReset = Number(msg.roomData.resetTs) || 0;
+            const localReset = Number(roomData.resetTs) || 0;
+            if (incomingReset > localReset) {
+              players = [];
+              votes = [];
+              roomData = { ...roomData, ...msg.roomData };
+              changed = true;
+            } else if (incomingReset === localReset) {
+              const prevStr = JSON.stringify({
+                w: roomData.week,
+                o: roomData.votingOpen,
+                s: roomData.showPublicNominees,
+                e: roomData.lastEliminated,
+                d: roomData.weeklyDuel,
+                n: roomData.nomineeReveal
+              });
+              const incomingDuel = msg.roomData.weeklyDuel;
+              const localDuel = roomData.weeklyDuel;
+              const acceptDuel = incomingDuel && (
+                !localDuel ||
+                incomingDuel.gameId !== localDuel.gameId ||
+                Number(incomingDuel.week) !== Number(localDuel.week) ||
+                (incomingDuel.revision || 0) > (localDuel.revision || 0) ||
+                ((incomingDuel.revision || 0) === (localDuel.revision || 0) && (incomingDuel.updatedAt || 0) > (localDuel.updatedAt || 0))
+              );
+              const incomingReveal = msg.roomData.nomineeReveal;
+              const localReveal = roomData.nomineeReveal;
+              const acceptReveal = incomingReveal && (
+                !localReveal ||
+                Number(incomingReveal.week) !== Number(localReveal.week) ||
+                (incomingReveal.updatedAt || 0) >= (localReveal.updatedAt || 0)
+              );
+              roomData = {
+                ...roomData,
+                week: Number(msg.roomData.week) || roomData.week,
+                votingOpen: Boolean(msg.roomData.votingOpen),
+                showPublicNominees: Boolean(msg.roomData.showPublicNominees),
+                lastEliminated: msg.roomData.lastEliminated || roomData.lastEliminated,
+                gameId: msg.roomData.gameId || roomData.gameId,
+                weeklyDuel: acceptDuel ? incomingDuel : roomData.weeklyDuel,
+                nomineeReveal: acceptReveal ? incomingReveal : roomData.nomineeReveal
+              };
+              const nextStr = JSON.stringify({
+                w: roomData.week,
+                o: roomData.votingOpen,
+                s: roomData.showPublicNominees,
+                e: roomData.lastEliminated,
+                d: roomData.weeklyDuel,
+                n: roomData.nomineeReveal
+              });
+              if (prevStr !== nextStr) changed = true;
+            }
+          }
+          if (Array.isArray(msg.players)) {
+            msg.players.forEach((p) => {
+              if (mergeIncomingPlayer(p)) changed = true;
+            });
+          }
+          if (Array.isArray(msg.votes)) {
+            if (mergeIncomingVotes(msg.votes)) changed = true;
+          }
+        }
+        return changed;
+      }
+
+      async function pollCloudRoomState(forceFull = false) {
+        if (isPollingCloud) return;
+        isPollingCloud = true;
+        try {
+          const url = `${getNtfyTopicUrl(currentRoomCode, false)}/json?poll=1&since=all&_t=${Date.now()}`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const text = await res.text();
+          ntfyConnected = true;
+          refreshSyncConnectionFlag();
+
+          const lines = text.split('\n').filter((line) => line.trim().length > 0);
+          let anyUpdated = false;
+          for (const line of lines) {
+            try {
+              const row = JSON.parse(line);
+              if (!row || row.event !== 'message' || !row.message) continue;
+              if (!forceFull && row.id && processedNtfyRowIds.has(row.id)) continue;
+              if (row.id) processedNtfyRowIds.add(row.id);
+              const payload = JSON.parse(row.message);
+              if (payload.eventId && !forceFull && seenCloudEventIds.has(payload.eventId)) continue;
+              if (payload.eventId) seenCloudEventIds.add(payload.eventId);
+              if (applyIncomingCloudPayload(payload)) {
+                anyUpdated = true;
+              }
+            } catch (_) {}
+          }
+
+          if (anyUpdated) {
+            saveLocalState();
+            renderEverything();
+          } else {
+            updateConnectionBar();
+          }
+        } catch (err) {
+          ntfyConnected = false;
+          refreshSyncConnectionFlag();
+        } finally {
+          isPollingCloud = false;
+        }
+      }
+
+      window.manualSyncNow = async function () {
+        showToast('🔄 Sincronizando sala en vivo...', 'info');
+        subscribeMqttToCurrentRoom(true);
+        refreshWeeklyDuel();
+        await pollCloudRoomState(true);
+        if (players.length > 0) {
+          await broadcastSnapshot();
+        }
+      };
+
+      function startCloudSyncLoop() {
+        initMqttRealtimeClient();
+        if (ntfyPollHandle) clearInterval(ntfyPollHandle);
+        pollCloudRoomState(true);
+        ntfyPollHandle = setInterval(() => {
+          pollCloudRoomState(false);
+        }, 1800);
+        setInterval(refreshWeeklyDuel, 4000);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) {
+            subscribeMqttToCurrentRoom(true);
+            pollCloudRoomState(false);
+            refreshWeeklyDuel();
+            speakGalaDuelAnnouncement();
+          } else {
+            stopGalaDuelSpeech();
+          }
+        });
+      }
+
+      // =========================================================
+      // NAVEGACIÓN Y CHROME SUPERIOR
+      // =========================================================
+      window.setView = function (viewName) {
+        if (viewName !== 'gala') stopGalaDuelSpeech();
+        currentView = viewName;
+        const stageEl = document.getElementById('viewStage');
+        const mobileEl = document.getElementById('viewMobile');
+        const hostEl = document.getElementById('viewHost');
+        const galaEl = document.getElementById('viewGala');
+
+        if (stageEl) stageEl.classList.toggle('hidden', viewName !== 'stage');
+        if (mobileEl) mobileEl.classList.toggle('hidden', viewName !== 'mobile');
+        if (hostEl) hostEl.classList.toggle('hidden', viewName !== 'host');
+        if (galaEl) galaEl.classList.toggle('hidden', viewName !== 'gala');
+
+        renderEverything();
+        if (viewName === 'gala') speakGalaDuelAnnouncement();
+      };
+
+      // =========================================================
+      // PANEL DE GALA: NOMINADOS Y VIDEO ANIMADO DE REVELACIÓN
+      // =========================================================
+      let galaVideoTimers = [];
+      let activeJefaUtterance = null;
+      let galaSequenceToken = 0;
+      let galaSceneState = {
+        mode: 'idle', // 'idle' | 'nomination' | 'elimination'
+        playerId: '',
+        step: 0,
+        subtitleTop: 'TRANSMISIÓN EN VIVO • LA JEFA',
+        headline: 'Selecciona un habitante para iniciar el video de gala',
+        verdictBadge: '',
+        verdictType: 'neutral', // 'safe' | 'nominated' | 'eliminated' | 'neutral'
+        isPlaying: false
+      };
+
+      function clearGalaVideoTimers() {
+        galaSequenceToken++;
+        while (galaVideoTimers.length > 0) {
+          clearTimeout(galaVideoTimers.pop());
+        }
+        activeJefaUtterance = null;
+        stopGalaDuelSpeech();
+        try {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_) {}
+      }
+
+      function createJefaUtterance(text, rate = 1.05, pitch = 1.15) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'es-MX';
+        utterance.rate = rate;
+        utterance.pitch = pitch;
+
+        const locale = (voice) => voice.lang.toLowerCase().replace(/_/g, '-');
+        // Voz de chavo joven: masculina, natural y energética de presentador.
+        const maleNames = /jorge|diego|carlos|miguel|pablo|andr[eé]s|alejandro|enrique|ra[uú]l|[aá]lvaro|mario|juan|pedro|luis|fernando|ricardo|sergio|h[eé]ctor|tom[aá]s|mateo|santiago|gabriel|daniel|david|javier|manuel|antonio|francisco|jos[eé]|mart[ií]n|nicol[aá]s|sebasti[aá]n|emilio|bruno|iv[aá]n|[oó]scar|rub[eé]n|adri[aá]n|cristian|eduardo|felipe|gonzalo|ignacio|joaqu[ií]n|leonardo|marcos|rafael|rodrigo|salvador|vicente|v[ií]ctor|male|masculin|hombre/i;
+        const femaleNames = /dalia|paulina|sabina|luciana|ximena|camila|sof[ií]a|mar[ií]a|elena|carmen|laura|ana|isabel|fernanda|valentina|female|femenin|mujer/i;
+        const score = (voice) => {
+          const name = voice.name;
+          const quality = /natural|neural/i.test(name) ? 100
+            : /premium|enhanced|mejorad/i.test(name) ? 80
+            : voice.localService === false ? 40 : 0;
+          const gender = maleNames.test(name) ? 90 : femaleNames.test(name) ? -90 : 0;
+          const character = /young|juvenil|joven|cheerful|alegre|energetic|energ[eé]tic/i.test(name) ? 35 : /deep|grave|serious|serio|narrator|narrador/i.test(name) ? -45 : 0;
+          const accent = /^es-(mx|419)(-|$)/.test(locale(voice)) ? 18 : /^es-(us|ar|cl|co|pe|ve|pr)(-|$)/.test(locale(voice)) ? 10 : 0;
+          return quality + gender + character + accent + (voice.default ? 1 : 0);
+        };
+        const voices = window.speechSynthesis.getVoices?.() || [];
+        const preferredVoice = voices.filter((voice) => /^es(-|$)/.test(locale(voice))).sort((first, second) => score(second) - score(first))[0];
+        if (preferredVoice) {
+          utterance.voice = preferredVoice;
+          utterance.lang = preferredVoice.lang;
+        }
+        return utterance;
+      }
+
+      function speakAsLaJefa(textToSpeak, onFinishCallback = null) {
+        try {
+          if (!('speechSynthesis' in window) || !textToSpeak) {
+            if (typeof onFinishCallback === 'function') {
+              galaVideoTimers.push(setTimeout(onFinishCallback, 1600));
+            }
+            return;
+          }
+
+          const tokenAtStart = galaSequenceToken;
+          stopGalaDuelSpeech();
+          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+            window.speechSynthesis.cancel();
+          }
+
+          let finished = false;
+          const finishOnce = () => {
+            if (finished) return;
+            finished = true;
+            activeJefaUtterance = null;
+            if (tokenAtStart === galaSequenceToken && typeof onFinishCallback === 'function') {
+              onFinishCallback();
+            }
+            if (tokenAtStart === galaSequenceToken) speakGalaDuelAnnouncement();
+          };
+
+          const utterance = createJefaUtterance(textToSpeak);
+          activeJefaUtterance = utterance;
+
+          utterance.onend = () => {
+            galaVideoTimers.push(setTimeout(finishOnce, 350));
+          };
+          utterance.onerror = () => {
+            galaVideoTimers.push(setTimeout(finishOnce, 600));
+          };
+
+          // Respaldo de seguridad por si algún navegador móvil no dispara onend
+          const estimatedMs = Math.max(2200, textToSpeak.length * 95 + 1400);
+          galaVideoTimers.push(setTimeout(finishOnce, estimatedMs));
+
+          galaVideoTimers.push(
+            setTimeout(() => {
+              if (tokenAtStart === galaSequenceToken) {
+                window.speechSynthesis.speak(utterance);
+              }
+            }, 90)
+          );
+        } catch (_) {
+          if (typeof onFinishCallback === 'function') {
+            galaVideoTimers.push(setTimeout(onFinishCallback, 1600));
+          }
+        }
+      }
+
+      if ('speechSynthesis' in window && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+        window.speechSynthesis.onvoiceschanged = function () {
+          window.speechSynthesis.getVoices();
+        };
+      }
+
+      function playGalaSoundCue(cueType) {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          const now = ctx.currentTime;
+          if (cueType === 'heartbeat') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(72, now);
+            osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+            osc.frequency.setValueAtTime(68, now + 0.24);
+            osc.frequency.exponentialRampToValueAtTime(38, now + 0.38);
+            gain.gain.setValueAtTime(0.28, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+            osc.start(now);
+            osc.stop(now + 0.45);
+          } else if (cueType === 'safe') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.14);
+            osc.frequency.setValueAtTime(783.99, now + 0.28);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+            osc.start(now);
+            osc.stop(now + 0.72);
+          } else if (cueType === 'nominated') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.setValueAtTime(174.61, now + 0.22);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.78);
+            osc.start(now);
+            osc.stop(now + 0.8);
+          } else if (cueType === 'eliminated') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(164.81, now);
+            osc.frequency.linearRampToValueAtTime(92, now + 0.9);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+            osc.start(now);
+            osc.stop(now + 0.98);
+          } else {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(130, now);
+            osc.frequency.linearRampToValueAtTime(195, now + 0.5);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+            osc.start(now);
+            osc.stop(now + 0.58);
+          }
+        } catch (_) {}
+      }
+
+      window.startNominationRevealVideo = function (playerId, forcedDecision = null, onCompleteCallback = null) {
+        const target = players.find((p) => p.id === playerId && !p.eliminated);
+        if (!target) {
+          showToast('Selecciona un habitante activo para iniciar la revelación.', 'warning');
+          return;
+        }
+        clearGalaVideoTimers();
+
+        // Cambia automáticamente a la vista de Gala y Nominados para ver el video y la placa en vivo
+        currentView = 'gala';
+        const stageEl = document.getElementById('viewStage');
+        const mobileEl = document.getElementById('viewMobile');
+        const hostEl = document.getElementById('viewHost');
+        const galaEl = document.getElementById('viewGala');
+        if (stageEl) stageEl.classList.add('hidden');
+        if (mobileEl) mobileEl.classList.add('hidden');
+        if (hostEl) hostEl.classList.add('hidden');
+        if (galaEl) galaEl.classList.remove('hidden');
+
+        const willBeNominated =
+          typeof forcedDecision === 'boolean' ? forcedDecision : Boolean(target.nominated);
+
+        // Suspenso: este habitante no se marca en placa hasta el veredicto,
+        // y la revelación se sincroniza a todos los celulares.
+        setNomineeRevealed(target.id, false);
+        broadcastSnapshot();
+
+        galaSceneState = {
+          mode: 'nomination',
+          playerId: target.id,
+          step: 1,
+          subtitleTop: '🎙️ LA JEFA HABLA CON LA SALA • GALA DE NOMINACIÓN',
+          headline: `HABITANTES... ${target.name.toUpperCase()}...`,
+          verdictBadge: 'LA JEFA TIENE EL RESULTADO DEL CONFESIONARIO...',
+          verdictType: 'neutral',
+          isPlaying: true
+        };
+        renderEverything();
+        playGalaSoundCue('heartbeat');
+
+        speakAsLaJefa(`Habitantes... ${target.name}, escucha con atención.`, () => {
+          galaSceneState.step = 2;
+          galaSceneState.headline = `${target.name.toUpperCase()}... TÚ...`;
+          galaSceneState.verdictBadge = 'MOMENTO DE LA VERDAD EN VIVO...';
+          renderGalaView();
+          playGalaSoundCue('heartbeat');
+
+          speakAsLaJefa(`${target.name}... tú...`, () => {
+            galaVideoTimers.push(
+              setTimeout(() => {
+                galaSceneState.step = 3;
+                galaSceneState.isPlaying = false;
+
+                if (willBeNominated) {
+                  target.nominated = true;
+                  setNomineeRevealed(target.id, true);
+                  target.immune = false;
+                  target.updatedAt = Date.now();
+                  saveLocalState();
+                  broadcastSnapshot();
+
+                  galaSceneState.headline = `⚠️ ¡TÚ SÍ ESTÁS NOMINADO!`;
+                  galaSceneState.verdictBadge = `${target.name.toUpperCase()} ENTRA A LA PLACA DE NOMINADOS`;
+                  galaSceneState.verdictType = 'nominated';
+                  playGalaSoundCue('nominated');
+                  renderEverything();
+
+                  speakAsLaJefa(
+                    `¡Tú sí estás nominado! ${target.name}, pasas a la placa de nominados.`,
+                    () => {
+                      if (typeof onCompleteCallback === 'function') {
+                        galaVideoTimers.push(setTimeout(onCompleteCallback, 950));
+                      }
+                    }
+                  );
+                } else {
+                  target.nominated = false;
+                  setNomineeRevealed(target.id, true);
+                  target.updatedAt = Date.now();
+                  saveLocalState();
+                  broadcastSnapshot();
+
+                  galaSceneState.headline = `✅ ¡TÚ NO ESTÁS NOMINADO!`;
+                  galaSceneState.verdictBadge = `${target.name.toUpperCase()} ESTÁ A SALVO ESTA SEMANA`;
+                  galaSceneState.verdictType = 'safe';
+                  playGalaSoundCue('safe');
+                  renderEverything();
+
+                  speakAsLaJefa(
+                    `¡Tú no estás nominado! ${target.name}, estás a salvo esta semana.`,
+                    () => {
+                      if (typeof onCompleteCallback === 'function') {
+                        galaVideoTimers.push(setTimeout(onCompleteCallback, 950));
+                      }
+                    }
+                  );
+                }
+              }, 550)
+            );
+          });
+        });
+      };
+
+      window.startFullGalaSequence = function () {
+        const activeList = players.filter((p) => !p.eliminated);
+        if (activeList.length === 0) {
+          showToast('No hay habitantes activos para iniciar la gala.', 'warning');
+          return;
+        }
+        // Limpia la placa en todos los celulares para revelar uno por uno con suspenso.
+        resetNomineeReveal();
+        roomData.showPublicNominees = false;
+        saveLocalState();
+        broadcastSnapshot();
+
+        let idx = 0;
+        const playNext = () => {
+          if (idx >= activeList.length) {
+            showToast('🎬 Gala completa: la Placa de Nominados quedó lista.', 'success');
+            return;
+          }
+          const current = activeList[idx++];
+          startNominationRevealVideo(current.id, null, playNext);
+        };
+        playNext();
+      };
+
+      window.startEliminationRevealVideo = function (playerId) {
+        const target = players.find((p) => p.id === playerId);
+        if (!target) {
+          showToast('Selecciona un habitante para anunciar la eliminación.', 'warning');
+          return;
+        }
+        clearGalaVideoTimers();
+
+        // Muestra la pantalla en vivo de Gala para presenciar la eliminación
+        currentView = 'gala';
+        const stageEl = document.getElementById('viewStage');
+        const mobileEl = document.getElementById('viewMobile');
+        const hostEl = document.getElementById('viewHost');
+        const galaEl = document.getElementById('viewGala');
+        if (stageEl) stageEl.classList.add('hidden');
+        if (mobileEl) mobileEl.classList.add('hidden');
+        if (hostEl) hostEl.classList.add('hidden');
+        if (galaEl) galaEl.classList.remove('hidden');
+
+        galaSceneState = {
+          mode: 'elimination',
+          playerId: target.id,
+          step: 1,
+          subtitleTop: '🎬 GALA DE ELIMINACIÓN • SOBRE DE LA JEFA',
+          headline: 'POR DECISIÓN DE LA CASA Y DE LA JEFA...',
+          verdictBadge: 'EL SOBRE SE HA ABIERTO...',
+          verdictType: 'neutral',
+          isPlaying: true
+        };
+        renderEverything();
+        playGalaSoundCue('heartbeat');
+
+        speakAsLaJefa('Por decisión de la casa y de La Jefa...', () => {
+          galaSceneState.step = 2;
+          galaSceneState.headline = 'QUIEN ABANDONA LA CASA DE LOS FAMOSOS ES...';
+          galaSceneState.verdictBadge = 'MOMENTO DECISIVO EN VIVO...';
+          renderGalaView();
+          playGalaSoundCue('heartbeat');
+
+          speakAsLaJefa('Quien abandona La Casa de los Famosos es...', () => {
+            galaVideoTimers.push(
+              setTimeout(() => {
+                galaSceneState.step = 3;
+                galaSceneState.isPlaying = false;
+
+                if (!target.eliminated) {
+                  target.eliminated = true;
+                  target.nominated = false;
+                  target.immune = false;
+                  target.eliminatedWeek = roomData.week;
+                  target.eliminatedAt = Date.now();
+                  target.updatedAt = Date.now();
+                  roomData.lastEliminated = {
+                    id: target.id,
+                    name: target.name,
+                    room: target.room,
+                    week: roomData.week,
+                    at: target.eliminatedAt
+                  };
+                  saveLocalState();
+                  broadcastSnapshot();
+                }
+
+                galaSceneState.headline = `🚪 ¡${target.name.toUpperCase()}!`;
+                galaSceneState.verdictBadge = `ELIMINADO DE LA SEMANA ${roomData.week}`;
+                galaSceneState.verdictType = 'eliminated';
+                playGalaSoundCue('eliminated');
+                renderEverything();
+                speakAsLaJefa(`¡${target.name}! Abandona La Casa de los Famosos.`);
+              }, 600)
+            );
+          });
+        });
+      };
+
+      window.resetGalaVideoScreen = function () {
+        clearGalaVideoTimers();
+        galaSceneState = {
+          mode: 'idle',
+          playerId: '',
+          step: 0,
+          subtitleTop: 'TRANSMISIÓN EN VIVO • LA JEFA',
+          headline: 'Elige un habitante abajo para reproducir el video de gala',
+          verdictBadge: '',
+          verdictType: 'neutral',
+          isPlaying: false
+        };
+        renderGalaView();
+      };
+
+      function renderGalaView() {
+        const container = document.getElementById('viewGala');
+        if (!container) return;
+
+        const activePlayers = players.filter((p) => !p.eliminated);
+        const nominatedPlayers = activePlayers.filter((p) => isNomineeRevealed(p));
+        const featuredPlayer = galaSceneState.playerId
+          ? players.find((p) => p.id === galaSceneState.playerId)
+          : null;
+
+        let screenBorderClass = 'border-amber-400/40 from-[#160b2e] via-[#0d071c] to-[#1f0d2b]';
+        let verdictBadgeClass = 'bg-white/10 text-amber-200 border-white/20';
+        if (galaSceneState.verdictType === 'safe') {
+          screenBorderClass = 'border-emerald-400/75 from-emerald-950/90 via-[#0b1f1a] to-emerald-950/90';
+          verdictBadgeClass = 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50';
+        } else if (galaSceneState.verdictType === 'nominated') {
+          screenBorderClass = 'border-amber-400/85 from-amber-950/90 via-[#2a1408] to-rose-950/90';
+          verdictBadgeClass = 'bg-amber-500/25 text-amber-200 border-amber-400/60';
+        } else if (galaSceneState.verdictType === 'eliminated') {
+          screenBorderClass = 'border-rose-500/85 from-rose-950/95 via-[#260711] to-black';
+          verdictBadgeClass = 'bg-rose-500/30 text-rose-100 border-rose-400/60';
+        }
+
+        container.innerHTML = `
+          <div class="space-y-6">
+            <!-- Pantalla Principal de Video de Gala -->
+            <div class="glass-card gala-stage-glow rounded-3xl p-5 sm:p-8 border-2 bg-gradient-to-br ${screenBorderClass} relative overflow-hidden">
+              <div class="flex items-center justify-between gap-2 flex-wrap mb-5">
+                <div class="flex items-center gap-2">
+                  <span class="px-3 py-1 rounded-full bg-rose-600 text-white text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-white animate-ping"></span> EN VIVO • GALA
+                  </span>
+                  <span class="text-xs font-bold text-amber-200/90">${escapeHtml(galaSceneState.subtitleTop)}</span>
+                </div>
+                ${
+                  hostUnlockedForSession
+                    ? `<button type="button" onclick="setView('host')" class="px-3.5 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-xs font-black text-amber-200 cursor-pointer">👑 Volver a Controles de La Jefa</button>`
+                    : ''
+                }
+              </div>
+
+              <div class="py-6 sm:py-10 text-center space-y-5 max-w-2xl mx-auto">
+                ${
+                  featuredPlayer
+                    ? `
+                    <div class="flex flex-col items-center gap-3 animate-dramatic-pop">
+                      ${renderAvatar(
+                        featuredPlayer,
+                        'w-24 h-24 sm:w-28 sm:h-28 text-2xl',
+                        galaSceneState.verdictType === 'safe'
+                          ? 'ring-4 ring-emerald-400 shadow-2xl'
+                          : galaSceneState.verdictType === 'nominated'
+                          ? 'ring-4 ring-amber-400 shadow-2xl'
+                          : galaSceneState.verdictType === 'eliminated'
+                          ? 'ring-4 ring-rose-500 grayscale shadow-2xl'
+                          : 'ring-4 ring-purple-400/70 shadow-2xl'
+                      )}
+                      <span class="px-3 py-0.5 rounded-full bg-white/10 text-xs font-black text-slate-200">
+                        ${featuredPlayer.room === 'sol' ? '☀️ Cuarto Sol' : '🌙 Cuarto Luna'}
+                      </span>
+                    </div>
+                  `
+                    : `
+                    <div class="w-20 h-20 mx-auto rounded-full bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-4xl">
+                      🎬
+                    </div>
+                  `
+                }
+
+                <h2 class="font-display text-2xl sm:text-4xl font-black text-white tracking-wide leading-tight animate-dramatic-pop">
+                  ${
+                    galaSceneState.mode === 'idle'
+                      ? 'TRANSMISIÓN DE GALA Y PLACA DE NOMINADOS'
+                      : escapeHtml(galaSceneState.headline)
+                  }
+                </h2>
+
+                <p class="text-xs sm:text-sm text-slate-300">
+                  ${
+                    galaSceneState.mode === 'idle'
+                      ? 'La Jefa controla las revelaciones en vivo. Cada habitante que salga nominado aparecerá automáticamente en la placa de abajo.'
+                      : ''
+                  }
+                </p>
+
+                ${
+                  galaSceneState.verdictBadge
+                    ? `
+                    <div class="inline-block px-4 py-2 rounded-2xl border text-xs sm:text-sm font-black uppercase tracking-wider animate-dramatic-pop ${verdictBadgeClass}">
+                      ${escapeHtml(galaSceneState.verdictBadge)}
+                    </div>
+                  `
+                    : ''
+                }
+              </div>
+            </div>
+
+            <!-- Placa Oficial de Nominados debajo del Video -->
+            <div class="glass-card rounded-3xl p-5 sm:p-6 border border-amber-400/35 space-y-4">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <span class="text-[10px] font-black uppercase tracking-widest text-amber-300">Semana ${roomData.week} • Actualización en Vivo</span>
+                  <h3 class="font-display text-xl sm:text-2xl font-black gold-text">⚠️ Placa de Nominados (${nominatedPlayers.length})</h3>
+                </div>
+              </div>
+              ${
+                nominatedPlayers.length === 0
+                  ? `<p class="p-5 rounded-2xl bg-white/5 border border-dashed border-white/15 text-xs text-slate-400 text-center">Aún no hay habitantes en la placa. Conforme La Jefa revele a los nominados en el video, irán apareciendo aquí.</p>`
+                  : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                      ${nominatedPlayers
+                        .map(
+                          (p) => `
+                        <div class="p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 to-rose-500/10 border border-amber-400/50 flex items-center gap-3 animate-dramatic-pop shadow-lg">
+                          ${renderAvatar(p, 'w-12 h-12 text-sm', 'ring-2 ring-amber-400')}
+                          <div class="min-w-0 flex-1">
+                            <div class="font-black text-sm text-white truncate">${escapeHtml(p.name)}</div>
+                            <div class="text-[11px] font-semibold text-amber-200">${p.room === 'sol' ? '☀️ Cuarto Sol' : '🌙 Cuarto Luna'}</div>
+                            <span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-black uppercase">En Placa</span>
+                          </div>
+                        </div>
+                      `
+                        )
+                        .join('')}
+                    </div>`
+              }
+            </div>
+            <div id="galaDuelCard" class="scroll-mt-44">${renderWeeklyDuelCard('gala')}</div>
+          </div>
+        `;
+      }
+
+      // =========================================================
+      // CHROME, ESCENARIO Y VISTA MÓVIL
+      // =========================================================
+      function renderChrome() {
+        const roomPill = document.getElementById('headerRoomCodePill');
+        const weekBadge = document.getElementById('headerWeekBadge');
+        const nav = document.getElementById('topNavButtons');
+        if (roomPill) roomPill.textContent = `SALA: ${currentRoomCode}`;
+        if (weekBadge) weekBadge.textContent = `SEMANA ${roomData.week}`;
+        if (nav) {
+          nav.innerHTML = `
+            <button type="button" onclick="setView('stage')" class="px-3.5 py-2 rounded-xl text-xs font-black transition cursor-pointer ${currentView === 'stage' ? 'bg-white/20 text-white border border-white/30' : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10'}">
+              🏠 La Casa
+            </button>
+            <button type="button" onclick="setView('gala')" class="px-3.5 py-2 rounded-xl text-xs font-black transition cursor-pointer ${currentView === 'gala' ? 'bg-rose-500/35 text-rose-100 border border-rose-400/50' : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-400/30'}">
+              🎭 Gala y Nominados
+            </button>
+            <button type="button" onclick="openQrModal()" class="px-3.5 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-xs font-black text-amber-200 transition cursor-pointer">
+              📱 Código QR y Celular
+            </button>
+            <button type="button" onclick="setView('mobile')" class="px-3.5 py-2 rounded-xl text-xs font-black transition cursor-pointer ${currentView === 'mobile' ? 'bg-purple-500/35 text-purple-100 border border-purple-400/50' : 'bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 border border-purple-400/30'}">
+              📲 Mi Celular
+            </button>
+            <button type="button" onclick="openHostPanel()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-black text-xs font-black transition cursor-pointer shadow">
+              👑 PANEL SECRETO DE LA JEFA
+            </button>
+          `;
+        }
+        updateConnectionBar();
+      }
+
+      function computeWeekPointsMap(weekNumber) {
+        const map = {};
+        votes
+          .filter((v) => Number(v.week) === Number(weekNumber))
+          .forEach((v) => {
+            map[v.targetId] = (map[v.targetId] || 0) + (Number(v.points) || 0);
+          });
+        return map;
+      }
+
+      function renderStageView() {
+        const badge = document.getElementById('stageVotingStatusBadge');
+        if (badge) {
+          badge.className = roomData.votingOpen
+            ? 'px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-xs font-bold text-emerald-200'
+            : 'px-3.5 py-1.5 rounded-full bg-rose-500/20 border border-rose-400/35 text-xs font-bold text-rose-200';
+          badge.textContent = roomData.votingOpen ? '🟢 Confesionario Abierto' : '🔒 Confesionario Cerrado';
+        }
+
+        const lunaActive = players.filter((p) => !p.eliminated && p.room === 'luna');
+        const solActive = players.filter((p) => !p.eliminated && p.room === 'sol');
+
+        const lunaCount = document.getElementById('lunaCountBadge');
+        const solCount = document.getElementById('solCountBadge');
+        if (lunaCount) lunaCount.textContent = String(lunaActive.length);
+        if (solCount) solCount.textContent = String(solActive.length);
+
+        const renderCard = (p) => {
+          const revealedNominee = isNomineeRevealed(p);
+          return `
+          <div class="p-3.5 rounded-2xl bg-white/5 border ${revealedNominee ? 'border-amber-400/60 bg-amber-500/10' : p.immune ? 'border-sky-400/50' : 'border-white/10'} flex items-center gap-3">
+            ${renderAvatar(p, 'w-12 h-12 text-sm', revealedNominee ? 'ring-2 ring-amber-400' : '')}
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-sm text-white truncate">${escapeHtml(p.name)}</div>
+              <div class="text-[11px] font-semibold mt-0.5 ${revealedNominee ? 'text-amber-300' : p.immune ? 'text-sky-300' : 'text-emerald-300'}">
+                ${revealedNominee ? '⚠️ En placa' : p.immune ? '🛡️ Inmune' : '✅ En competencia'}
+              </div>
+            </div>
+          </div>
+        `;
+        };
+
+        const lunaList = document.getElementById('lunaPlayersList');
+        const solList = document.getElementById('solPlayersList');
+        if (lunaList) {
+          lunaList.innerHTML = lunaActive.length
+            ? lunaActive.map(renderCard).join('')
+            : '<p class="col-span-full text-xs text-slate-400 py-4 text-center">Sin integrantes aún en Cuarto Luna.</p>';
+        }
+        if (solList) {
+          solList.innerHTML = solActive.length
+            ? solActive.map(renderCard).join('')
+            : '<p class="col-span-full text-xs text-slate-400 py-4 text-center">Sin integrantes aún en Cuarto Sol.</p>';
+        }
+      }
+
+      function pickBalancedRandomRoom() {
+        const lunaCount = players.filter((p) => !p.eliminated && p.room === 'luna').length;
+        const solCount = players.filter((p) => !p.eliminated && p.room === 'sol').length;
+        if (lunaCount < solCount) return 'luna';
+        if (solCount < lunaCount) return 'sol';
+        return Math.random() < 0.5 ? 'luna' : 'sol';
+      }
+
+      window.updateMobileDraftName = function (val) {
+        mobileDraftName = val;
+      };
+
+      window.handleMobilePhotoChange = function (evt) {
+        const file = evt && evt.target && evt.target.files && evt.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async function (e) {
+          const rawUrl = e.target && e.target.result ? String(e.target.result) : '';
+          const compressed = await compressPhotoDataUrl(rawUrl, 96, 0.72);
+          mobileDraftPhoto = compressed || rawUrl;
+
+          const linkedId = localStorage.getItem(getLinkedPlayerStorageKey(currentRoomCode));
+          const linkedPlayer = linkedId ? players.find((p) => p.id === linkedId) : null;
+          if (linkedPlayer && mobileDraftPhoto) {
+            linkedPlayer.photo = mobileDraftPhoto;
+            linkedPlayer.updatedAt = Date.now();
+            savePlayerPhotoToVault(linkedPlayer.id, mobileDraftPhoto);
+            saveLocalState();
+            await broadcastSinglePlayer(linkedPlayer);
+            showToast('📸 Foto actualizada en toda La Casa.', 'success');
+          }
+          renderEverything();
+        };
+        reader.readAsDataURL(file);
+      };
+
+      window.registerMobilePlayer = async function () {
+        const nameInp = document.getElementById('mobilePlayerNameInput');
+        const cleanName = (nameInp ? nameInp.value : mobileDraftName).trim();
+        if (!cleanName) {
+          showToast('Escribe tu nombre o apodo antes de entrar.', 'warning');
+          return;
+        }
+        const assignedRoom = pickBalancedRandomRoom();
+        const newPlayer = {
+          id: `pl_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name: cleanName,
+          room: assignedRoom,
+          photo: mobileDraftPhoto || '',
+          immune: false,
+          nominated: false,
+          eliminated: false,
+          updatedAt: Date.now()
+        };
+        if (newPlayer.photo) {
+          savePlayerPhotoToVault(newPlayer.id, newPlayer.photo);
+        }
+        players.push(newPlayer);
+        localStorage.setItem(getLinkedPlayerStorageKey(currentRoomCode), newPlayer.id);
+        mobileDraftName = '';
+        mobileDraftPhoto = '';
+        saveLocalState();
+        renderEverything();
+        await broadcastSinglePlayer(newPlayer);
+        showToast(`🎉 ¡Bienvenido ${newPlayer.name}! Te tocó ${assignedRoom === 'sol' ? '☀️ Cuarto Sol' : '🌙 Cuarto Luna'}.`, 'success');
+      };
+
+      window.switchLinkedMobilePlayer = function () {
+        localStorage.removeItem(getLinkedPlayerStorageKey(currentRoomCode));
+        mobileDraftName = '';
+        mobileDraftPhoto = '';
+        renderMobileView();
+      };
+
+      window.switchMobileRoomCode = async function () {
+        const inp = document.getElementById('mobileRoomJoinInput');
+        if (!inp) return;
+        currentRoomCode = sanitizeRoomCode(inp.value);
+        processedNtfyRowIds.clear();
+        seenCloudEventIds.clear();
+        loadLocalState();
+        saveLocalState();
+        renderEverything();
+        subscribeMqttToCurrentRoom(true);
+        await pollCloudRoomState(true);
+        showToast(`📲 Conectado a la sala ${currentRoomCode}`, 'success');
+      };
+
+      window.submitMobileConfessionVotes = async function () {
+        const linkedId = localStorage.getItem(getLinkedPlayerStorageKey(currentRoomCode));
+        const me = players.find((p) => p.id === linkedId && !p.eliminated);
+        if (!me) return;
+        const s3 = document.getElementById('voteSelect3')?.value || '';
+        const s2 = document.getElementById('voteSelect2')?.value || '';
+        const s1 = document.getElementById('voteSelect1')?.value || '';
+        if (!s3 || !s2 || !s1) {
+          showToast('Selecciona tus 3 nominados (3, 2 y 1 punto).', 'warning');
+          return;
+        }
+        if (new Set([s3, s2, s1]).size < 3) {
+          showToast('Debes elegir 3 habitantes diferentes.', 'warning');
+          return;
+        }
+        const now = Date.now();
+        votes = votes.filter((v) => !(v.voterId === me.id && Number(v.week) === Number(roomData.week)));
+        const batch = [
+          { id: `v_${me.id}_${roomData.week}_3_${now}`, voterId: me.id, targetId: s3, points: 3, week: roomData.week, createdAt: now },
+          { id: `v_${me.id}_${roomData.week}_2_${now}`, voterId: me.id, targetId: s2, points: 2, week: roomData.week, createdAt: now },
+          { id: `v_${me.id}_${roomData.week}_1_${now}`, voterId: me.id, targetId: s1, points: 1, week: roomData.week, createdAt: now }
+        ];
+        votes.push(...batch);
+        saveLocalState();
+        renderEverything();
+        await broadcastVoteBatch(batch);
+        showToast('🗳️ Tus votos secretos fueron enviados a La Jefa.', 'success');
+      };
+
+      function renderMobileView() {
+        const container = document.getElementById('viewMobile');
+        if (!container) return;
+        const linkedId = localStorage.getItem(getLinkedPlayerStorageKey(currentRoomCode));
+        const me = linkedId ? players.find((p) => p.id === linkedId) : null;
+        const votableTargets = players.filter((p) => !p.eliminated && !p.immune && (!me || p.id !== me.id));
+        const alreadyVotedThisWeek = me && votes.some((v) => v.voterId === me.id && Number(v.week) === Number(roomData.week));
+
+        container.innerHTML = `
+          <div class="max-w-lg mx-auto space-y-5">
+            <div class="glass-card rounded-3xl p-4 border border-white/10 flex items-center gap-2">
+              <input id="mobileRoomJoinInput" type="text" value="${escapeHtml(currentRoomCode)}" class="flex-1 px-4 py-2.5 rounded-2xl bg-black/50 border border-white/15 text-sm font-black uppercase text-white" />
+              <button type="button" onclick="switchMobileRoomCode()" class="px-4 py-2.5 rounded-2xl bg-amber-400 text-black font-black text-xs cursor-pointer">ENTRAR</button>
+            </div>
+
+            ${
+              me
+                ? `
+                <div class="glass-card rounded-3xl p-5 sm:p-6 border border-emerald-400/35 space-y-4">
+                  <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                      ${renderAvatar(me, 'w-16 h-16 text-lg', 'ring-2 ring-amber-400')}
+                      <div>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black uppercase">✓ Perfil Activo</span>
+                        <h3 class="text-xl font-black text-white mt-0.5">${escapeHtml(me.name)}</h3>
+                        <p class="text-xs font-bold text-amber-300">${me.room === 'sol' ? '☀️ Cuarto Sol' : '🌙 Cuarto Luna'}</p>
+                      </div>
+                    </div>
+                    <button type="button" onclick="switchLinkedMobilePlayer()" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold text-slate-200 cursor-pointer">Otro Familiar</button>
+                  </div>
+
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <label for="mobileProfileCameraInput" class="px-3 py-2 rounded-xl bg-amber-400/20 border border-amber-400/40 text-xs font-bold text-amber-200 cursor-pointer">📸 Tomar Foto</label>
+                    <input id="mobileProfileCameraInput" type="file" accept="image/*" capture="user" onchange="handleMobilePhotoChange(event)" class="sr-only" />
+                    <label for="mobileProfileGalleryInput" class="px-3 py-2 rounded-xl bg-purple-400/20 border border-purple-400/40 text-xs font-bold text-purple-200 cursor-pointer">🖼️ Elegir Foto</label>
+                    <input id="mobileProfileGalleryInput" type="file" accept="image/*" onchange="handleMobilePhotoChange(event)" class="sr-only" />
+                  </div>
+
+                  ${
+                    me.eliminated
+                      ? `<div class="p-4 rounded-2xl bg-rose-500/15 border border-rose-400/35 text-xs text-rose-200 font-semibold">🚪 Has sido eliminado de La Casa. Puedes seguir viendo la gala en vivo.</div>`
+                      : !roomData.votingOpen
+                      ? `<div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-xs text-slate-300">🔒 El Confesionario está cerrado por ahora. Espera la indicación de <strong>La Jefa</strong>.</div>`
+                      : `
+                      <div class="p-4 rounded-2xl bg-purple-950/50 border border-purple-400/35 space-y-3">
+                        <h4 class="font-display text-base font-black text-amber-300">🎙️ Confesionario Secreto (Semana ${roomData.week})</h4>
+                        ${alreadyVotedThisWeek ? `<p class="text-xs text-emerald-300 font-bold">✅ Ya enviaste tus votos esta semana (puedes actualizarlos si lo deseas).</p>` : ''}
+                        <div class="space-y-2 text-xs">
+                          <div>
+                            <label class="block font-bold text-amber-300 mb-1">3 Puntos para:</label>
+                            <select id="voteSelect3" class="w-full px-3 py-2.5 rounded-xl bg-black/60 border border-white/15 text-white">
+                              <option value="">-- Selecciona habitante --</option>
+                              ${votableTargets.map((t) => `<option value="${t.id}">${escapeHtml(t.name)} (${t.room === 'sol' ? 'Sol' : 'Luna'})</option>`).join('')}
+                            </select>
+                          </div>
+                          <div>
+                            <label class="block font-bold text-amber-200 mb-1">2 Puntos para:</label>
+                            <select id="voteSelect2" class="w-full px-3 py-2.5 rounded-xl bg-black/60 border border-white/15 text-white">
+                              <option value="">-- Selecciona habitante --</option>
+                              ${votableTargets.map((t) => `<option value="${t.id}">${escapeHtml(t.name)} (${t.room === 'sol' ? 'Sol' : 'Luna'})</option>`).join('')}
+                            </select>
+                          </div>
+                          <div>
+                            <label class="block font-bold text-slate-300 mb-1">1 Punto para:</label>
+                            <select id="voteSelect1" class="w-full px-3 py-2.5 rounded-xl bg-black/60 border border-white/15 text-white">
+                              <option value="">-- Selecciona habitante --</option>
+                              ${votableTargets.map((t) => `<option value="${t.id}">${escapeHtml(t.name)} (${t.room === 'sol' ? 'Sol' : 'Luna'})</option>`).join('')}
+                            </select>
+                          </div>
+                        </div>
+                        <button type="button" onclick="submitMobileConfessionVotes()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-rose-500 text-black font-black text-xs cursor-pointer">
+                          🗳️ Emitir Votos Secretos
+                        </button>
+                      </div>
+                    `
+                  }
+                </div>
+              `
+                : `
+                <!-- Registro de Nuevo Habitante -->
+                <div class="glass-card rounded-3xl p-5 sm:p-6 border border-amber-400/30 space-y-4">
+                  <div>
+                    <span class="text-[11px] font-black uppercase tracking-wider text-amber-300">Paso 1 · Ingreso a La Casa</span>
+                    <h3 class="font-display text-2xl font-black text-white">Regístrate como Habitante</h3>
+                  </div>
+
+                  <div class="flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-full bg-white/10 border border-dashed border-amber-400/50 flex items-center justify-center overflow-hidden shrink-0">
+                      ${
+                        mobileDraftPhoto
+                          ? `<img src="${mobileDraftPhoto}" class="w-full h-full object-cover" />`
+                          : `<span class="text-xs text-amber-200 font-bold">Tu Foto</span>`
+                      }
+                    </div>
+                    <div class="space-y-2">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <label for="mobileCameraUploadInput" class="inline-block px-3.5 py-2.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-xs font-bold text-amber-200 cursor-pointer">
+                          📸 Tomar Foto
+                        </label>
+                        <input id="mobileCameraUploadInput" type="file" accept="image/*" capture="user" onchange="handleMobilePhotoChange(event)" class="sr-only" />
+
+                        <label for="mobileGalleryUploadInput" class="inline-block px-3.5 py-2.5 rounded-xl bg-purple-400/20 hover:bg-purple-400/30 border border-purple-400/40 text-xs font-bold text-purple-200 cursor-pointer">
+                          🖼️ Elegir Foto
+                        </label>
+                        <input id="mobileGalleryUploadInput" type="file" accept="image/*" onchange="handleMobilePhotoChange(event)" class="sr-only" />
+                      </div>
+                      <p class="text-[11px] text-slate-400">Usa la cámara para tomarte una selfie o elige una foto de tu galería.</p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Tu Nombre o Apodo</label>
+                    <input id="mobilePlayerNameInput" type="text" value="${escapeHtml(mobileDraftName)}" oninput="updateMobileDraftName(this.value)" placeholder="Ej. Tía Paty, Primo Luis..." class="w-full px-4 py-3 rounded-2xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400" />
+                  </div>
+
+                  <div class="p-3.5 rounded-2xl bg-white/5 border border-amber-400/25 flex items-center gap-3 text-xs text-slate-300">
+                    <span class="text-xl shrink-0">🎲</span>
+                    <div>
+                      <strong class="text-amber-300 block">Asignación automática y pareja</strong>
+                      Tu cuarto (<span class="text-indigo-300 font-bold">🌙 Luna</span> o <span class="text-amber-300 font-bold">☀️ Sol</span>) se sorteará al azar al entrar para mantener ambos equipos equilibrados.
+                    </div>
+                  </div>
+
+                  <button type="button" onclick="registerMobilePlayer()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-500 text-black font-black text-sm shadow-lg cursor-pointer">
+                    🚪 Entrar a La Casa
+                  </button>
+                </div>
+              `
+            }
+          </div>
+        `;
+      }
+
+      // =========================================================
+      // PANEL SECRETO DE LA JEFA
+      // =========================================================
+      window.applyHostRoomCode = async function () {
+        const inp = document.getElementById('hostRoomCodeInput');
+        if (!inp) return;
+        currentRoomCode = sanitizeRoomCode(inp.value);
+        processedNtfyRowIds.clear();
+        seenCloudEventIds.clear();
+        loadLocalState();
+        saveLocalState();
+        renderEverything();
+        subscribeMqttToCurrentRoom(true);
+        await pollCloudRoomState(true);
+        showToast(`👑 Sala activa cambiada a ${currentRoomCode}`, 'success');
+      };
+
+      window.saveNewHostPin = function () {
+        const inp = document.getElementById('hostPinSettingInput');
+        const val = inp ? inp.value.trim() : '';
+        if (!/^\d{4,6}$/.test(val)) {
+          showToast('El PIN debe tener entre 4 y 6 dígitos numéricos.', 'warning');
+          return;
+        }
+        roomData.hostPin = val;
+        saveLocalState();
+        showToast('🔐 PIN secreto actualizado.', 'success');
+      };
+
+      window.toggleVotingOpenByHost = async function () {
+        roomData.votingOpen = !roomData.votingOpen;
+        saveLocalState();
+        renderEverything();
+        await broadcastSnapshot();
+        showToast(roomData.votingOpen ? '🟢 Confesionario abierto para todos.' : '🔒 Confesionario cerrado.', 'info');
+      };
+
+      window.togglePublicNomineesByHost = async function () {
+        roomData.showPublicNominees = !roomData.showPublicNominees;
+        if (roomData.showPublicNominees) {
+          roomData.nomineeReveal = {
+            week: Number(roomData.week) || 1,
+            revealedIds: players.filter((p) => !p.eliminated).map((p) => p.id),
+            updatedAt: Date.now()
+          };
+        } else {
+          resetNomineeReveal();
+        }
+        saveLocalState();
+        renderEverything();
+        await broadcastSnapshot();
+      };
+
+      window.advanceWeekByHost = async function () {
+        roomData.week = (Number(roomData.week) || 1) + 1;
+        roomData.votingOpen = false;
+        roomData.showPublicNominees = false;
+        resetNomineeReveal();
+        saveLocalState();
+        renderEverything();
+        await broadcastSnapshot();
+        showToast(`📅 Avanzaste a la Semana ${roomData.week}.`, 'success');
+      };
+
+      window.togglePlayerImmunity = async function (playerId) {
+        const p = players.find((item) => item.id === playerId);
+        if (!p) return;
+        p.immune = !p.immune;
+        if (p.immune) p.nominated = false;
+        p.updatedAt = Date.now();
+        saveLocalState();
+        renderEverything();
+        await broadcastSnapshot();
+      };
+
+      function renderHostView() {
+        const container = document.getElementById('viewHost');
+        if (!container) return;
+
+        if (!hostUnlockedForSession) {
+          container.innerHTML = `
+            <div class="max-w-md mx-auto glass-card rounded-3xl p-6 sm:p-8 border border-amber-400/40 text-center space-y-4">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-2xl">👑</div>
+              <h2 class="font-display text-2xl font-black gold-text">Acceso Exclusivo de La Jefa</h2>
+              <p class="text-xs text-slate-300">Ingresa el PIN secreto para controlar nominaciones, inmunidades, duelos y eliminaciones. (PIN inicial: <strong class="text-amber-300">1234</strong>)</p>
+              <input id="hostPinUnlockInput" type="password" maxlength="6" placeholder="••••" class="w-full text-center tracking-widest text-xl font-black px-4 py-3 rounded-2xl bg-black/50 border border-white/15 text-white focus:outline-none focus:border-amber-400" />
+              <button type="button" onclick="unlockHostWithPin()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-500 text-black font-black text-sm cursor-pointer">
+                🔓 Entrar al Panel Secreto
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        const pointsMap = computeWeekPointsMap(roomData.week);
+        const sortedPlayers = [...players].sort((a, b) => {
+          if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
+          return (pointsMap[b.id] || 0) - (pointsMap[a.id] || 0);
+        });
+
+        const weekVotes = votes.filter((v) => Number(v.week) === Number(roomData.week));
+        const activePlayersForDirector = players.filter((p) => !p.eliminated);
+        const nominatedPlayersForDirector = activePlayersForDirector.filter((p) => p.nominated);
+
+        container.innerHTML = `
+          <div class="space-y-6">
+            <!-- Configuración de Sala y PIN -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="glass-card rounded-3xl p-5 border border-white/10 space-y-2.5">
+                <label class="block text-xs font-black uppercase tracking-wider text-amber-300">Código de Sala Activa</label>
+                <div class="flex gap-2">
+                  <input id="hostRoomCodeInput" type="text" value="${escapeHtml(currentRoomCode)}" class="flex-1 px-4 py-2.5 rounded-2xl bg-black/50 border border-white/15 text-sm font-black uppercase text-white" />
+                  <button type="button" onclick="applyHostRoomCode()" class="px-4 py-2.5 rounded-2xl bg-amber-400 text-black font-black text-xs cursor-pointer">CAMBIAR</button>
+                </div>
+              </div>
+              <div class="glass-card rounded-3xl p-5 border border-white/10 space-y-2.5">
+                <label class="block text-xs font-black uppercase tracking-wider text-amber-300">PIN Secreto de La Jefa (4 a 6 dígitos)</label>
+                <div class="flex gap-2">
+                  <input id="hostPinSettingInput" type="text" maxlength="6" value="${escapeHtml(roomData.hostPin || DEFAULT_HOST_PIN)}" class="flex-1 px-4 py-2.5 rounded-2xl bg-black/50 border border-white/15 text-sm font-black text-white" />
+                  <button type="button" onclick="saveNewHostPin()" class="px-4 py-2.5 rounded-2xl bg-emerald-500 text-black font-black text-xs cursor-pointer">GUARDAR PIN</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Controles de Gala y Duelo -->
+            <div class="glass-card rounded-3xl p-5 border border-amber-400/25 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="toggleVotingOpenByHost()" class="px-4 py-2.5 rounded-2xl text-xs font-black cursor-pointer ${roomData.votingOpen ? 'bg-rose-500 text-white' : 'bg-emerald-400 text-black'}">
+                  ${roomData.votingOpen ? '🔒 Cerrar Confesionario' : '🟢 Abrir Confesionario'}
+                </button>
+                <button type="button" onclick="togglePublicNomineesByHost()" class="px-4 py-2.5 rounded-2xl bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs font-black cursor-pointer">
+                  ${roomData.showPublicNominees ? '🙈 Ocultar Nominados en La Casa' : '📢 Revelar Nominados en La Casa'}
+                </button>
+                <button type="button" onclick="startWeeklyDuel()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-600 to-amber-500 hover:brightness-110 text-white text-xs font-black cursor-pointer">
+                  ⚔️ Duelo Luna vs Sol
+                </button>
+                <button type="button" onclick="loadDemoFamily()" class="px-4 py-2.5 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-bold text-amber-200 transition cursor-pointer">
+                  👨‍👩‍👧‍👦 Cargar Familia Demo
+                </button>
+              </div>
+              <button type="button" onclick="advanceWeekByHost()" class="px-4 py-2.5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-black cursor-pointer">
+                ⏭️ Avanzar a Siguiente Semana
+              </button>
+            </div>
+
+            <div id="hostDuelCard" class="scroll-mt-44">${renderWeeklyDuelCard('host')}</div>
+
+            <!-- Tabla Secreta de Puntos -->
+            <div class="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-4">
+              <h3 class="font-display text-xl font-black gold-text">Tabla Secreta de Puntos, Inmunidad y Eliminación (Semana ${roomData.week})</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead>
+                    <tr class="border-b border-white/10 text-amber-300 uppercase text-[11px]">
+                      <th class="py-3 px-2">Habitante</th>
+                      <th class="py-3 px-2">Cuarto</th>
+                      <th class="py-3 px-2">Puntos</th>
+                      <th class="py-3 px-2">Estado</th>
+                      <th class="py-3 px-2 text-right">Acciones de La Jefa</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-white/10">
+                    ${
+                      sortedPlayers.length === 0
+                        ? `<tr><td colspan="5" class="py-8 text-center text-slate-400">Aún no hay habitantes registrados en esta sala.</td></tr>`
+                        : sortedPlayers
+                            .map((p) => {
+                              const pts = pointsMap[p.id] || 0;
+                              return `
+                              <tr class="${p.eliminated ? 'opacity-55' : ''}">
+                                <td class="py-3 px-2">
+                                  <div class="flex items-center gap-2.5">
+                                    ${renderAvatar(p, 'w-9 h-9 text-xs')}
+                                    <span class="font-bold text-white">${escapeHtml(p.name)}</span>
+                                  </div>
+                                </td>
+                                <td class="py-3 px-2">${p.room === 'sol' ? '☀️ Sol' : '🌙 Luna'}</td>
+                                <td class="py-3 px-2 font-black text-amber-300 text-sm">${pts} pts</td>
+                                <td class="py-3 px-2">
+                                  ${
+                                    p.eliminated
+                                      ? '<span class="text-rose-300 font-bold">🚪 Eliminado</span>'
+                                      : p.immune
+                                      ? '<span class="text-sky-300 font-bold">🛡️ Inmune</span>'
+                                      : p.nominated
+                                      ? '<span class="text-amber-300 font-bold">⚠️ Nominado</span>'
+                                      : '<span class="text-emerald-300 font-bold">✅ Activo</span>'
+                                  }
+                                </td>
+                                <td class="py-3 px-2 text-right space-x-1">
+                                  ${
+                                    p.eliminated
+                                      ? `<button type="button" onclick="restoreEliminatedPlayer('${p.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 font-bold cursor-pointer">↩️ Reingresar</button>`
+                                      : `
+                                      <button type="button" onclick="togglePlayerImmunity('${p.id}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-200 font-bold cursor-pointer">🛡️</button>
+                                      <button type="button" onclick="togglePlayerNomination('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-200 font-bold cursor-pointer">⚠️</button>
+                                      <button type="button" onclick="eliminatePlayerByHost('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/25 text-rose-200 font-bold cursor-pointer">🚪 Eliminar</button>
+                                    `
+                                  }
+                                </td>
+                              </tr>
+                            `;
+                            })
+                            .join('')
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Bitácora Secreta del Confesionario -->
+            <div class="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-3">
+              <h3 class="font-display text-lg font-black gold-text">Bitácora Secreta del Confesionario (Semana ${roomData.week})</h3>
+              ${
+                weekVotes.length === 0
+                  ? `<p class="text-xs text-slate-400">Aún no se han emitido votos secretos en la Semana ${roomData.week}.</p>`
+                  : `<div class="space-y-1.5 text-xs">
+                      ${weekVotes
+                        .map((v) => {
+                          const voter = players.find((p) => p.id === v.voterId);
+                          const target = players.find((p) => p.id === v.targetId);
+                          return `<div class="p-2.5 rounded-xl bg-white/5 flex items-center justify-between">
+                            <span><strong>${escapeHtml(voter ? voter.name : 'Habitante')}</strong> dio <strong class="text-amber-300">${v.points} pt(s)</strong> a <strong>${escapeHtml(target ? target.name : 'Nominado')}</strong></span>
+                          </div>`;
+                        })
+                        .join('')}
+                    </div>`
+              }
+            </div>
+
+            <!-- Control Exclusivo de La Jefa: Director de Cámara y Videos de Gala -->
+            <div class="glass-card rounded-3xl p-5 sm:p-6 border border-purple-400/35 space-y-5">
+              <div class="flex items-start justify-between gap-2 flex-wrap">
+                <div>
+                  <span class="text-[10px] font-black uppercase tracking-widest text-purple-300">Control Exclusivo de La Jefa</span>
+                  <h3 class="font-display text-xl font-black gold-text">🎥 Director de Cámara: Videos de Nominación y Eliminación</h3>
+                  <p class="text-xs text-slate-400 mt-0.5">Solo tú puedes activar estos videos. Al revelar a un nominado, aparecerá automáticamente en la Placa de Nominados de Gala.</p>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  ${
+                    activePlayersForDirector.length > 0
+                      ? `<button type="button" onclick="startFullGalaSequence()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-rose-500 text-black font-black text-xs shadow cursor-pointer">🎬 Gala Completa (Todos)</button>`
+                      : ''
+                  }
+                  <button type="button" onclick="resetGalaVideoScreen(); setView('gala');" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 cursor-pointer">⏹️ Limpiar Pantalla Gala</button>
+                </div>
+              </div>
+
+              ${
+                activePlayersForDirector.length === 0
+                  ? `<p class="p-4 rounded-2xl bg-white/5 border border-dashed border-white/15 text-xs text-slate-400">No hay habitantes activos registrados aún.</p>`
+                  : `<div class="space-y-2.5">
+                      ${activePlayersForDirector
+                        .map(
+                          (p) => `
+                        <div class="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-2 flex-wrap">
+                          <div class="flex items-center gap-2.5 min-w-0">
+                            ${renderAvatar(p, 'w-10 h-10 text-xs')}
+                            <div class="min-w-0">
+                              <div class="font-bold text-sm text-white truncate">${escapeHtml(p.name)}</div>
+                              <div class="text-[11px] text-slate-400">${p.room === 'sol' ? '☀️ Cuarto Sol' : '🌙 Cuarto Luna'} • ${p.nominated ? '⚠️ Nominado' : p.immune ? '🛡️ Inmune' : '✅ Activo'}</div>
+                            </div>
+                          </div>
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="startNominationRevealVideo('${p.id}', null)" class="px-3 py-1.5 rounded-xl bg-purple-500/25 hover:bg-purple-500/40 border border-purple-400/45 text-[11px] font-black text-purple-100 cursor-pointer">
+                              🎙️ La Jefa Revela
+                            </button>
+                            <button type="button" onclick="startNominationRevealVideo('${p.id}', true)" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-[11px] font-bold text-amber-200 cursor-pointer">
+                              ⚠️ Video Nominado
+                            </button>
+                            <button type="button" onclick="startNominationRevealVideo('${p.id}', false)" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-[11px] font-bold text-emerald-200 cursor-pointer">
+                              ✅ Video No Nominado
+                            </button>
+                            ${
+                              p.nominated
+                                ? `<button type="button" onclick="startEliminationRevealVideo('${p.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/45 text-[11px] font-black text-rose-100 cursor-pointer">
+                                    🎬 Video Eliminación
+                                  </button>`
+                                : ''
+                            }
+                          </div>
+                        </div>
+                      `
+                        )
+                        .join('')}
+                    </div>`
+              }
+            </div>
+          </div>
+        `;
+      }
+
+      function renderEverything() {
+        renderChrome();
+        renderStageView();
+        renderMobileView();
+        renderHostView();
+        renderGalaView();
+        refreshWeeklyDuel();
+      }
+
+      window.loadDemoFamily = function () {
+        if (!hostUnlockedForSession || currentView !== 'host') return;
+        const demoMembers = [
+          { name: 'Mamá Elena', room: 'luna' },
+          { name: 'Tío Carlos', room: 'luna' },
+          { name: 'Prima Sofi', room: 'luna' },
+          { name: 'Abuelo Beto', room: 'luna' },
+          { name: 'Papá Jorge', room: 'sol' },
+          { name: 'Hermana Val', room: 'sol' },
+          { name: 'Primo Mateo', room: 'sol' },
+          { name: 'Tía Fer', room: 'sol' }
+        ];
+
+        const existingNames = new Set(players.map((p) => (p.name || '').trim().toLowerCase()));
+        let addedCount = 0;
+
+        demoMembers.forEach((member, idx) => {
+          if (existingNames.has(member.name.toLowerCase())) return;
+          players.push({
+            id: `demo_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+            name: member.name,
+            room: member.room,
+            photo: '',
+            immune: false,
+            nominated: false,
+            eliminated: false,
+            updatedAt: Date.now() + idx
+          });
+          addedCount++;
+        });
+
+        if (addedCount === 0) {
+          showToast('Los integrantes de la Familia Demo ya están en La Casa.', 'info');
+          return;
+        }
+
+        saveLocalState();
+        broadcastSnapshot();
+        renderEverything();
+        showToast(`👨‍👩‍👧‍👦 Se agregaron ${addedCount} integrantes de la Familia Demo a La Casa.`, 'success');
+      };
+
+      window.startNewGameFromZero = function () {
+        players = [];
+        votes = [];
+        roomData.week = 1;
+        roomData.votingOpen = false;
+        roomData.showPublicNominees = false;
+        roomData.lastEliminated = null;
+        roomData.resetTs = Date.now();
+        roomData.gameId = `game_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        roomData.weeklyDuel = null;
+        resetNomineeReveal();
+
+        try {
+          localStorage.removeItem(getLinkedPlayerStorageKey(currentRoomCode));
+          localStorage.removeItem(getPhotoVaultStorageKey(currentRoomCode));
+        } catch (_) {}
+
+        saveLocalState();
+        if (typeof broadcastRoomReset === 'function') {
+          broadcastRoomReset();
+        } else {
+          broadcastSnapshot();
+        }
+        renderEverything();
+        showToast('🆕 Nuevo juego iniciado desde cero. Todos los habitantes anteriores fueron limpiados.', 'success');
+      };
+
+      window.openPlayerMobileView = function () {
+        if (typeof setView === 'function') {
+          setView('mobile');
+        }
+      };
+
+      window.openQrModal = function () {
+        const modal = document.getElementById('qrModal');
+        if (!modal) return;
+        const inviteUrl = typeof buildRoomInviteUrl === 'function'
+          ? buildRoomInviteUrl(currentRoomCode, 'player')
+          : `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(currentRoomCode)}&role=player`;
+
+        modal.innerHTML = `
+          <div class="glass-card rounded-3xl p-6 max-w-md w-full border border-amber-400/40 shadow-2xl space-y-4 text-center">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-black uppercase">Sala ${escapeHtml(currentRoomCode)}</span>
+              <button type="button" onclick="closeQrModal()" class="px-3 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 cursor-pointer">✕ Cerrar</button>
+            </div>
+            <h3 class="font-display text-2xl font-black gold-text">Invitar a La Casa</h3>
+            <p class="text-xs text-slate-300">Escanea el código QR o comparte el enlace directo para que los familiares se registren desde su celular.</p>
+            <div id="qrCanvasTarget" class="mx-auto w-52 h-52 rounded-2xl bg-white p-3 flex items-center justify-center shadow-inner"></div>
+            <div class="p-2.5 rounded-xl bg-black/40 border border-white/10 text-[11px] text-amber-200 break-all select-all">
+              ${escapeHtml(inviteUrl)}
+            </div>
+            <div class="flex items-center justify-center gap-2 flex-wrap">
+              <button type="button" onclick="copyInviteLinkToClipboard('${escapeHtml(inviteUrl)}')" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs cursor-pointer">
+                📋 Copiar Enlace
+              </button>
+            </div>
+          </div>
+        `;
+        modal.classList.remove('hidden');
+
+        const qrTarget = document.getElementById('qrCanvasTarget');
+        if (qrTarget) {
+          if (typeof QRCode !== 'undefined') {
+            qrTarget.innerHTML = '';
+            new QRCode(qrTarget, {
+              text: inviteUrl,
+              width: 184,
+              height: 184,
+              colorDark: '#0f0a1f',
+              colorLight: '#ffffff'
+            });
+          } else {
+            qrTarget.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=184x184&data=${encodeURIComponent(inviteUrl)}" alt="QR Sala ${escapeHtml(currentRoomCode)}" class="w-44 h-44 rounded-lg" />`;
+          }
+        }
+      };
+
+      window.closeQrModal = function () {
+        const modal = document.getElementById('qrModal');
+        if (modal) modal.classList.add('hidden');
+      };
+
+      window.copyInviteLinkToClipboard = function (urlText) {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = urlText;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        try {
+          document.execCommand('copy');
+          showToast('📋 Enlace de invitación copiado al portapapeles.', 'success');
+        } catch (_) {
+          showToast('No se pudo copiar automáticamente; selecciona el enlace de arriba.', 'warning');
+        }
+        document.body.removeChild(tempInput);
+      };
+
+      window.togglePlayerNomination = function (playerId) {
+        const p = players.find((item) => item.id === playerId);
+        if (!p) return;
+        p.nominated = !p.nominated;
+        if (p.nominated) p.immune = false;
+        // Aunque La Jefa lo marque en su panel secreto, en Gala sigue oculto
+        // hasta que lo revele con suspenso.
+        setNomineeRevealed(p.id, false);
+        p.updatedAt = Date.now();
+        saveLocalState();
+        broadcastSnapshot();
+        renderEverything();
+      };
+
+      window.eliminatePlayerByHost = function (playerId) {
+        const p = players.find((item) => item.id === playerId);
+        if (!p) return;
+        p.eliminated = true;
+        p.nominated = false;
+        p.immune = false;
+        p.eliminatedWeek = roomData.week;
+        p.eliminatedAt = Date.now();
+        p.updatedAt = Date.now();
+        roomData.lastEliminated = {
+          id: p.id,
+          name: p.name,
+          room: p.room,
+          week: roomData.week,
+          at: p.eliminatedAt
+        };
+        saveLocalState();
+        broadcastSnapshot();
+        renderEverything();
+        showToast(`🚪 ${p.name} ha sido eliminado de La Casa.`, 'warning');
+      };
+
+      window.restoreEliminatedPlayer = function (playerId) {
+        const p = players.find((item) => item.id === playerId);
+        if (!p) return;
+        p.eliminated = false;
+        p.updatedAt = Date.now();
+        saveLocalState();
+        broadcastSnapshot();
+        renderEverything();
+      };
+
+      window.onload = function () {
+        try {
+          loadLocalState();
+          setView(currentView);
+          startCloudSyncLoop();
+        } catch (err) {
+          console.error('Error al iniciar La Casa:', err);
+        }
+      };
+    </script>
+    <script>
+      // =========================================================
+      // PRUEBA DE LA SEMANA SIN SERVIDOR PROPIO
+      // El estado del torneo viaja dentro de roomData.weeklyDuel por el
+      // mismo canal compartido MQTT/ntfy que ya sincroniza la sala.
+      // =========================================================
+      let duelSpeechQueue = [];
+      let duelSpeechCurrent = null;
+      let duelSpeechTimer = null;
+      let duelAnnouncedKeys = new Set();
+      let duelAnnouncedFor = '';
+      let duelCurrentAnnouncement = '';
+      let duelAudioBlocked = false;
+      let duelLastSignature = '';
+
+      function getWeeklyDuelState() {
+        const state = roomData.weeklyDuel;
+        if (!state || state.gameId !== roomData.gameId || Number(state.week) !== Number(roomData.week) || !state.tournament) return null;
+        return state;
+      }
+      function getWeeklyDuelView() {
+        const state = getWeeklyDuelState();
+        return { tournament: state?.tournament || null, revision: state?.revision || 0, loaded: true, saving: false, error: '' };
+      }
+      function weeklyDuelRoomName(entrant) { return entrant.room === 'sol' ? 'Cuarto Sol' : 'Cuarto Luna'; }
+      function weeklyDuelRoundName(matches, index) {
+        const count = matches.reduce((total, match) => total + match.ids.length, 0);
+        return count === 1 ? 'Pase directo' : count === 2 ? 'Final' : count <= 4 ? 'Semifinales' : count <= 8 ? 'Cuartos de final' : index === 0 ? 'Primera ronda' : `Ronda ${index + 1}`;
+      }
+      function getWeeklyDuelDetails(tournament) {
+        const entrants = new Map((tournament?.entrants || []).map((e) => [e.id, e]));
+        const rounds = tournament?.rounds || [];
+        const round = rounds.at(-1) || [];
+        const pending = round.filter((m) => m.ids.length === 2 && !m.winnerId);
+        const opponents = pending[0]?.ids.map((id) => entrants.get(id)).filter(Boolean) || [];
+        const champion = entrants.get(tournament?.championId);
+        const score = { luna: 0, sol: 0 };
+        let lastResult;
+        for (const match of rounds.flat()) {
+          if (match.ids.length !== 2 || !match.winnerId) continue;
+          const winner = entrants.get(match.winnerId);
+          if (!winner) continue;
+          score[winner.room]++;
+          lastResult = { winner };
+        }
+        return { entrants, rounds, round, pending, opponents, champion, score, lastResult };
+      }
+
+      // --- Lógica del torneo (antes en la función de Netlify) ---
+      function duelShuffle(items) {
+        const a = [...items];
+        for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+        return a;
+      }
+      function duelDrawRound(entrants, priorRounds = []) {
+        const luna = duelShuffle(entrants.filter((e) => e.room === 'luna'));
+        const sol = duelShuffle(entrants.filter((e) => e.room === 'sol'));
+        const matches = [];
+        let bye;
+        if (entrants.length % 2) {
+          const byeCounts = new Map();
+          for (const m of priorRounds.flat()) if (m.ids.length === 1 && m.winnerId) byeCounts.set(m.winnerId, (byeCounts.get(m.winnerId) || 0) + 1);
+          const larger = luna.length > sol.length ? luna : sol;
+          const fewest = larger.reduce((min, e) => Math.min(min, byeCounts.get(e.id) || 0), Infinity);
+          const idx = larger.findIndex((e) => (byeCounts.get(e.id) || 0) === fewest);
+          [bye] = larger.splice(idx, 1);
+        }
+        while (luna.length && sol.length) matches.push({ ids: [luna.pop().id, sol.pop().id], winnerId: null });
+        const remaining = [...luna, ...sol];
+        for (let i = 0; i + 1 < remaining.length; i += 2) matches.push({ ids: [remaining[i].id, remaining[i + 1].id], winnerId: null });
+        if (bye) matches.push({ ids: [bye.id], winnerId: bye.id });
+        return matches;
+      }
+      function duelStartTournament(entrants) {
+        return { entrants, rounds: [duelDrawRound(entrants)], championId: entrants.length === 1 ? entrants[0].id : null };
+      }
+      function duelRecordWinner(tournament, slot) {
+        if (tournament.championId || (slot !== 0 && slot !== 1)) return false;
+        const round = tournament.rounds.at(-1);
+        const match = round?.find((m) => m.ids.length === 2 && !m.winnerId);
+        if (!match) return false;
+        match.winnerId = match.ids[slot];
+        if (round.some((m) => !m.winnerId)) return true;
+        const winnerIds = new Set(round.map((m) => m.winnerId));
+        const survivors = tournament.entrants.filter((e) => winnerIds.has(e.id));
+        if (survivors.length === 1) tournament.championId = survivors[0].id;
+        else tournament.rounds.push(duelDrawRound(survivors, tournament.rounds));
+        return true;
+      }
+      function duelRedrawRemaining(tournament) {
+        if (tournament.championId) return false;
+        const round = tournament.rounds.at(-1);
+        const pending = round.filter((m) => !m.winnerId);
+        if (pending.length < 2) return false;
+        const pendingIds = new Set(pending.flatMap((m) => m.ids));
+        const entrants = tournament.entrants.filter((e) => pendingIds.has(e.id));
+        const redrawn = duelDrawRound(entrants);
+        let next = 0;
+        tournament.rounds[tournament.rounds.length - 1] = round.map((m) => (m.winnerId ? m : redrawn[next++]));
+        return true;
+      }
+
+      // --- Narración completa con cola, sin encimarse ---
+      function duelAnnouncementEvents(tournament) {
+        if (!tournament) return [];
+        const { entrants, champion } = getWeeklyDuelDetails(tournament);
+        const withRoom = (e) => `${e.name}, del ${weeklyDuelRoomName(e)}`;
+        const events = [];
+        tournament.rounds.forEach((matches, ri) => {
+          const roundName = weeklyDuelRoundName(matches, ri);
+          const isFinalRound = ri === tournament.rounds.length - 1 && Boolean(tournament.championId);
+          // Primero TODOS los enfrentamientos de la ronda, uno por uno.
+          let duelNumber = 0;
+          matches.forEach((match) => {
+            if (match.ids.length === 1) {
+              const e = entrants.get(match.ids[0]);
+              if (e) events.push({ key: `bye:${ri}:${e.id}`, text: `¡Y ojo! ${withRoom(e)} pasa directo a la siguiente ronda. ¡A prepararse!` });
+              return;
+            }
+            duelNumber++;
+            const [a, b] = match.ids.map((id) => entrants.get(id));
+            if (!a || !b) return;
+            const intro = duelNumber === 1 ? `¡Órale, habitantes! ¡Se viene la siguiente ronda: ${roundName}, de la Prueba de la Semana! ` : '';
+            events.push({ key: `draw:${ri}:${a.id}:${b.id}`, text: `${intro}¡Duelo ${duelNumber}! ${withRoom(a)}, contra ${withRoom(b)}. ¡A darle con todo!` });
+          });
+          // Después, quién ganó cada duelo y quién pasa a la siguiente ronda.
+          matches.forEach((match) => {
+            if (match.ids.length !== 2 || !match.winnerId || isFinalRound) return;
+            const [a, b] = match.ids.map((id) => entrants.get(id));
+            const winner = entrants.get(match.winnerId);
+            if (!a || !b || !winner) return;
+            events.push({
+              key: `win:${ri}:${match.winnerId}:${a.id}:${b.id}`,
+              text: `¡Esooo! Ganó ${withRoom(winner)}. ${winner.name} pasa a la siguiente ronda. ¡Vamos!`
+            });
+          });
+        });
+        if (champion) {
+          events.push({ key: `champ:${champion.id}`, text: `¡Se acabó, habitantes! ¡El ganador de la Prueba de la Semana es ${withRoom(champion)}! ¡Felicidades, campeón!` });
+        }
+        return events;
+      }
+      function galaDuelSpeechSupported() { return Boolean(window.speechSynthesis && (window.SpeechSynthesisUtterance || typeof SpeechSynthesisUtterance !== 'undefined')); }
+      function galaDuelVoiceStatus() {
+        if (!galaDuelSpeechSupported()) return 'La voz no está disponible en este navegador. Sigue el anuncio en pantalla.';
+        return duelAudioBlocked ? 'Si el audio no se reproduce, toca «Escuchar anuncio completo» o sigue el texto.' : '';
+      }
+      function setDuelAnnouncementText(text) {
+        duelCurrentAnnouncement = text || '';
+        const el = document.getElementById('galaDuelAnnouncementText');
+        if (el) el.textContent = duelCurrentAnnouncement;
+      }
+      function stopGalaDuelSpeech() {
+        clearTimeout(duelSpeechTimer);
+        duelSpeechTimer = null;
+        duelSpeechQueue = [];
+        duelSpeechCurrent = null;
+        try { window.speechSynthesis?.cancel(); } catch (_) {}
+      }
+      function playNextDuelAnnouncement() {
+        if (duelSpeechCurrent || currentView !== 'gala' || document.hidden || !galaDuelSpeechSupported()) return;
+        if (galaSceneState.isPlaying || activeJefaUtterance) {
+          clearTimeout(duelSpeechTimer);
+          duelSpeechTimer = setTimeout(playNextDuelAnnouncement, 900);
+          return;
+        }
+        const next = duelSpeechQueue.shift();
+        if (!next) return;
+        duelSpeechCurrent = next;
+        setDuelAnnouncementText(next.text);
+        let finished = false;
+        const finish = (blocked = false) => {
+          if (finished || duelSpeechCurrent !== next) return;
+          finished = true;
+          duelSpeechCurrent = null;
+          duelAudioBlocked = blocked;
+          if (!blocked) duelAnnouncedKeys.add(next.key);
+          const status = document.getElementById('galaDuelVoiceStatus');
+          if (status) status.textContent = galaDuelVoiceStatus();
+          clearTimeout(duelSpeechTimer);
+          duelSpeechTimer = setTimeout(playNextDuelAnnouncement, 380);
+        };
+        try {
+          // Voz de chavo extrovertido, risueño y con liderazgo: selección en createJefaUtterance.
+          const utterance = createJefaUtterance(next.text, 1.06, 1.18);
+          utterance.onend = () => finish(false);
+          utterance.onerror = () => finish(true);
+          window.speechSynthesis.speak(utterance);
+          // Respaldo si el navegador no dispara onend.
+          clearTimeout(duelSpeechTimer);
+          duelSpeechTimer = setTimeout(() => finish(false), Math.max(3500, next.text.length * 110 + 1800));
+        } catch (_) { finish(true); }
+      }
+      function syncDuelAnnouncements() {
+        const state = getWeeklyDuelState();
+        if (!state?.tournament) { duelAnnouncedFor = ''; duelAnnouncedKeys.clear(); return; }
+        const identity = `${state.gameId}:${state.week}:${state.startedAt || ''}`;
+        if (duelAnnouncedFor !== identity) {
+          duelAnnouncedFor = identity;
+          duelAnnouncedKeys.clear();
+          duelSpeechQueue = [];
+        }
+        if (currentView !== 'gala' || document.hidden || !galaDuelSpeechSupported()) return;
+        const queuedKeys = new Set(duelSpeechQueue.map((e) => e.key));
+        for (const event of duelAnnouncementEvents(state.tournament)) {
+          if (!duelAnnouncedKeys.has(event.key) && !queuedKeys.has(event.key) && duelSpeechCurrent?.key !== event.key) {
+            duelSpeechQueue.push(event);
+          }
+        }
+        playNextDuelAnnouncement();
+      }
+      function speakGalaDuelAnnouncement(replay = false) {
+        if (currentView !== 'gala') return;
+        if (!replay) { syncDuelAnnouncements(); return; }
+        const state = getWeeklyDuelState();
+        if (!state?.tournament) return;
+        if (galaSceneState.isPlaying || activeJefaUtterance) { showToast('Espera a que termine el anuncio de la Gala.', 'info'); return; }
+        stopGalaDuelSpeech();
+        duelAnnouncedKeys.clear();
+        duelAnnouncedFor = `${state.gameId}:${state.week}:${state.startedAt || ''}`;
+        duelAudioBlocked = false;
+        duelSpeechQueue = duelAnnouncementEvents(state.tournament);
+        if (duelSpeechQueue.length) setDuelAnnouncementText(duelSpeechQueue[0].text);
+        playNextDuelAnnouncement();
+      }
+      window.speechSynthesis?.addEventListener?.('voiceschanged', () => syncDuelAnnouncements());
+
+      function renderWeeklyDuelCard(location) {
+        const { tournament } = getWeeklyDuelView();
+        const { entrants, rounds, round, pending, opponents, champion, score } = getWeeklyDuelDetails(tournament);
+        const roomName = (e) => `${e.room === 'sol' ? '☀️' : '🌙'} ${weeklyDuelRoomName(e)}`;
+        const avatar = (e) => renderAvatar({ ...players.find((p) => p.id === e.id), ...e }, 'w-12 h-12 text-sm');
+        const buttonClass = 'rounded-xl px-3 py-2 text-xs font-black transition disabled:opacity-40 disabled:cursor-not-allowed';
+        const canChoose = hostUnlockedForSession && opponents.length === 2;
+        const sameRoom = opponents.length === 2 && opponents[0].room === opponents[1].room;
+        const winnerButton = (slot, side) => {
+          const entrant = opponents[slot];
+          const room = entrant?.room || side;
+          const label = room === 'sol' ? 'Ganó Sol' : 'Ganó Luna';
+          return `<button type="button" onclick="updateWeeklyDuel('winner', ${slot})" ${canChoose ? '' : 'disabled'} class="${buttonClass} ${room === 'sol' ? 'bg-amber-300 text-black' : 'bg-indigo-500 text-white'}">${label}${sameRoom ? ' · ' + escapeHtml(entrant.name) : ''}</button>`;
+        };
+        const duelTotal = round.filter((m) => m.ids.length === 2).length;
+        const duelIndex = pending[0] ? round.filter((m) => m.ids.length === 2).indexOf(pending[0]) + 1 : duelTotal;
+        return `
+        <section class="glass-card rounded-3xl p-4 sm:p-6 border-2 border-amber-400/40 bg-gradient-to-r from-indigo-950 via-[#1b0f35] to-amber-950 space-y-4" aria-label="Duelo Luna vs Sol">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-[10px] font-black uppercase tracking-widest text-amber-300">Prueba de la Semana ${roomData.week}</p>
+              <h3 class="font-display text-xl sm:text-2xl font-black gold-text">⚔️ DUELO LUNA VS SOL</h3>
+            </div>
+            <div class="rounded-2xl border border-white/15 bg-black/30 px-4 py-2 font-display text-lg font-black tabular-nums" aria-label="Marcador: Luna ${score.luna}, Sol ${score.sol}">
+              <span class="text-indigo-200">🌙 ${score.luna}</span> <span class="px-1 text-slate-400">—</span> <span class="text-amber-200">${score.sol} ☀️</span>
+            </div>
+          </div>
+          ${location === 'gala' && tournament ? `
+            <div class="rounded-2xl border border-amber-300/40 bg-black/35 p-4" role="status" aria-live="polite">
+              <h4 class="text-[10px] font-black uppercase tracking-widest text-amber-300">🎙️ La Jefa anuncia</h4>
+              <p id="galaDuelAnnouncementText" class="break-words font-display text-xl font-black text-white sm:text-3xl">${escapeHtml(duelCurrentAnnouncement || (champion ? `Ganó la Prueba de la Semana: ${champion.name}` : opponents.length ? `${opponents[0].name} se enfrenta a ${opponents[1].name}` : ''))}</p>
+            </div>` : ''}
+          ${champion ? `
+            <div class="flex items-center gap-3 rounded-2xl border border-amber-300/50 bg-amber-400/15 p-4" role="status">
+              ${avatar(champion)}
+              <div class="min-w-0">
+                <p class="text-xs font-black uppercase tracking-wider text-amber-300">🏆 Ganó la Prueba de la Semana</p>
+                <p class="break-words font-display text-2xl font-black text-white sm:text-3xl">${escapeHtml(champion.name)}</p>
+                <p class="text-sm font-bold text-amber-200">${roomName(champion)}</p>
+              </div>
+            </div>` : opponents.length ? `
+            <div class="space-y-2" role="status">
+              <p class="text-xs font-black text-amber-200">${weeklyDuelRoundName(round, rounds.length - 1)} · Duelo ${duelIndex} de ${duelTotal}</p>
+              <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4">
+                ${opponents.map((entrant, slot) => `
+                  ${slot ? '<span class="font-display text-lg font-black gold-text">VS</span>' : ''}
+                  <div class="flex min-w-0 flex-col items-center gap-2 rounded-2xl border p-3 text-center sm:flex-row sm:text-left ${entrant.room === 'sol' ? 'border-amber-400/45 bg-amber-950/75' : 'border-indigo-400/45 bg-indigo-950/75'}">
+                    ${avatar(entrant)}
+                    <div class="min-w-0">
+                      <p class="text-[10px] font-black uppercase text-slate-300">${roomName(entrant)}</p>
+                      <p class="break-words text-sm font-black text-white sm:text-base">${escapeHtml(entrant.name)}</p>
+                    </div>
+                  </div>`).join('')}
+              </div>
+            </div>` : `
+            <p class="rounded-2xl border border-dashed border-white/20 bg-black/20 p-4 text-sm text-slate-300" role="status">La Jefa inicia la prueba desde el Panel Secreto con todos los habitantes activos.</p>`}
+          <div class="flex flex-wrap gap-2 items-center" aria-label="Controles de La Jefa">
+            ${winnerButton(0, 'luna')}
+            ${winnerButton(1, 'sol')}
+            <button type="button" onclick="updateWeeklyDuel('redraw')" ${canChoose && pending.length > 1 ? '' : 'disabled'} class="${buttonClass} bg-white/10 text-amber-200">🎲 Cambiar contrincantes</button>
+            ${location === 'host' ? `<button type="button" onclick="openGalaDuel()" class="${buttonClass} bg-rose-500/20 text-rose-100">🎭 Ver en Gala</button>` : ''}
+          </div>
+          ${location === 'gala' && tournament ? `
+            <div class="flex flex-wrap items-center gap-2">
+              ${galaDuelSpeechSupported() ? `<button type="button" onclick="speakGalaDuelAnnouncement(true)" class="${buttonClass} border border-white/15 bg-white/10 text-amber-200">🔊 Escuchar anuncio completo</button>` : ''}
+              <p id="galaDuelVoiceStatus" class="text-xs text-slate-300" role="status">${galaDuelVoiceStatus()}</p>
+            </div>` : ''}
+          ${rounds.length ? `
+            <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Rondas de la prueba">
+              ${rounds.map((matches, index) => `
+                <div class="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-3 text-xs">
+                  <h4 class="font-black text-amber-200">${weeklyDuelRoundName(matches, index)}</h4>
+                  ${matches.map((match) => `
+                    <p class="text-slate-300 break-words">
+                      ${match.ids.map((id) => escapeHtml(entrants.get(id)?.name || '')).join(' vs ')}
+                      ${match.ids.length === 1 ? ' · Pase directo' : match.winnerId ? ` · <strong class="text-emerald-300">Ganó ${escapeHtml(entrants.get(match.winnerId)?.name || '')}</strong>` : ' · Pendiente'}
+                    </p>`).join('')}
+                </div>`).join('')}
+            </div>` : ''}
+        </section>`;
+      }
+      function renderWeeklyDuel() {
+        for (const [id, location] of [['galaDuelCard', 'gala'], ['hostDuelCard', 'host']]) {
+          const card = document.getElementById(id);
+          if (card) card.innerHTML = renderWeeklyDuelCard(location);
+        }
+        syncDuelAnnouncements();
+      }
+      function refreshWeeklyDuel() {
+        const signature = JSON.stringify(roomData.weeklyDuel || null);
+        if (signature !== duelLastSignature) {
+          duelLastSignature = signature;
+          renderWeeklyDuel();
+        } else {
+          syncDuelAnnouncements();
+        }
+      }
+      window.openGalaDuel = function () {
+        setView('gala');
+        document.getElementById('galaDuelCard')?.scrollIntoView({ block: 'start' });
+      };
+      window.startWeeklyDuel = function () {
+        if (!hostUnlockedForSession) return;
+        document.getElementById('hostDuelCard')?.scrollIntoView({ block: 'start' });
+        return updateWeeklyDuel('start');
+      };
+      window.updateWeeklyDuel = async function (action, slot) {
+        if (!hostUnlockedForSession) return;
+        const existing = getWeeklyDuelState();
+        if (action === 'start') {
+          if (existing?.tournament) { showToast('La Prueba de la Semana ya está iniciada.', 'info'); return; }
+          const entrants = players.filter((p) => !p.eliminated).map(({ id, name, room }) => ({ id, name, room }));
+          if (!entrants.length) { showToast('Agrega al menos un habitante activo para iniciar la prueba.', 'warning'); return; }
+          roomData.weeklyDuel = {
+            gameId: roomData.gameId,
+            week: Number(roomData.week) || 1,
+            revision: 1,
+            startedAt: Date.now(),
+            updatedAt: Date.now(),
+            tournament: duelStartTournament(entrants)
+          };
+        } else {
+          if (!existing?.tournament) return;
+          const tournament = JSON.parse(JSON.stringify(existing.tournament));
+          const changed = action === 'winner' ? duelRecordWinner(tournament, slot) : action === 'redraw' ? duelRedrawRemaining(tournament) : false;
+          if (!changed) return;
+          roomData.weeklyDuel = { ...existing, revision: (existing.revision || 0) + 1, updatedAt: Date.now(), tournament };
+        }
+        duelLastSignature = JSON.stringify(roomData.weeklyDuel);
+        saveLocalState();
+        renderEverything();
+        syncDuelAnnouncements();
+        await broadcastSnapshot();
+      };
+    </script>
+  </body>
+</html>
