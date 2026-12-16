@@ -2322,45 +2322,6 @@
                 </div>
               </div>
 
-              ${
-                activePlayersForDirector.length === 0
-                  ? `<p class="p-4 rounded-2xl bg-white/5 border border-dashed border-white/15 text-xs text-slate-400">No hay habitantes activos registrados aún.</p>`
-                  : `<div class="space-y-2.5">
-                      ${activePlayersForDirector
-                        .map(
-                          (p) => `
-                        <div class="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-2 flex-wrap">
-                          <div class="flex items-center gap-2.5 min-w-0">
-                            ${renderAvatar(p, 'w-10 h-10 text-xs')}
-                            <div class="min-w-0">
-                              <div class="font-bold text-sm text-white truncate">${escapeHtml(p.name)}</div>
-                              <div class="text-[11px] text-slate-400">${p.room === 'sol' ? '☀️ Cuarto Sol' : '🌙 Cuarto Luna'} • ${p.nominated ? '⚠️ Nominado' : p.immune ? '🛡️ Inmune' : '✅ Activo'}</div>
-                            </div>
-                          </div>
-                          <div class="flex items-center gap-1.5 flex-wrap">
-                            <button type="button" onclick="startNominationRevealVideo('${p.id}', null)" class="px-3 py-2 rounded-xl bg-purple-700 border border-purple-300 text-xs font-black text-white cursor-pointer">
-                              🎙️ La Jefa Revela
-                            </button>
-                            <button type="button" onclick="startNominationRevealVideo('${p.id}', true)" class="px-3 py-2 rounded-xl bg-amber-600 border border-amber-300 text-xs font-black text-white cursor-pointer">
-                              ⚠️ Video Nominado
-                            </button>
-                            <button type="button" onclick="startNominationRevealVideo('${p.id}', false)" class="px-3 py-2 rounded-xl bg-emerald-700 border border-emerald-300 text-xs font-black text-white cursor-pointer">
-                              ✅ Video No Nominado
-                            </button>
-                            ${
-                              p.nominated
-                                ? `<button type="button" onclick="startEliminationRevealVideo('${p.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/45 text-[11px] font-black text-rose-100 cursor-pointer">
-                                    🎬 Video Eliminación
-                                  </button>`
-                                : ''
-                            }
-                          </div>
-                        </div>
-                      `
-                        )
-                        .join('')}
-                    </div>`
-              }
             </div>
 
             <div class="glass-card rounded-3xl p-5 border border-white/10 space-y-3">
