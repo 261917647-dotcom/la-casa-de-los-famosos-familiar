@@ -1358,7 +1358,6 @@
           const utterance = createJefaUtterance(String(text), 0.9, 0.75);
           utterance.onend = finish;
           utterance.onerror = finish;
-          window.speechSynthesis.cancel();
           window.speechSynthesis.speak(utterance);
           setTimeout(finish, Math.min(15000, Math.max(4000, text.length * 110 + 2000)));
         } catch (_) { finish(); }
