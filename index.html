@@ -800,6 +800,8 @@
       }
 
       let jefaSayDraft = '';
+      let hostEditingPlayerId = null;
+      let hostEditRoomDraft = 'luna';
       const heardJefaSayIds = new Set();
       try {
         const lastHeard = localStorage.getItem('lcdlf_last_jefa_say_id');
@@ -2249,7 +2251,7 @@
                     : sortedPlayers.map((p) => {
                         const pts = pointsMap[p.id] || 0;
                         const seasonPts = votes.filter((v) => v.targetId === p.id).reduce((sum, v) => sum + (Number(v.points) || 0), 0);
-                        const btn = 'px-3.5 py-2 rounded-full bg-white/5 border border-white/25 text-sm font-bold text-white cursor-pointer';
+                        const btn = 'px-4 py-2.5 rounded-full bg-slate-700 border border-slate-400/50 text-sm font-black text-white cursor-pointer';
                         return `
                         <div class="rounded-3xl bg-[#14102a] border border-white/15 p-4 space-y-3 ${p.eliminated ? 'opacity-60' : ''}">
                           <div class="flex items-start justify-between gap-3">
@@ -2271,13 +2273,33 @@
                               : `
                               <button type="button" onclick="togglePlayerImmunity('${p.id}')" class="${btn}">🛡️ Inmunidad</button>
                               <button type="button" onclick="togglePlayerNomination('${p.id}')" class="${btn}">⚠️ A la placa</button>
-                              <button type="button" onclick="startNominationRevealVideo('${p.id}', null)" class="${btn}">🎙️ Revelar en gala</button>
-                              <button type="button" onclick="eliminatePlayerByHost('${p.id}')" class="px-3.5 py-2 rounded-full bg-rose-950/70 border border-rose-400/60 text-sm font-bold text-white cursor-pointer">🚪 Eliminar</button>
-                              <button type="button" onclick="crownPlayerByHost('${p.id}')" class="${btn}">🏆 Coronar</button>
+                              <button type="button" onclick="startNominationRevealVideo('${p.id}', null)" class="px-4 py-2.5 rounded-full bg-purple-700 border border-purple-300 text-sm font-black text-white cursor-pointer">🎙️ Revelar en gala</button>
+                              <button type="button" onclick="eliminatePlayerByHost('${p.id}')" class="px-4 py-2.5 rounded-full bg-rose-700 border border-rose-300 text-sm font-black text-white cursor-pointer">🚪 Eliminar</button>
+                              <button type="button" onclick="crownPlayerByHost('${p.id}')" class="px-4 py-2.5 rounded-full bg-amber-400 border border-amber-200 text-sm font-black text-black cursor-pointer">🏆 Coronar</button>
                               `}
-                            <button type="button" onclick="editPlayerByHost('${p.id}')" class="${btn}">✏️ Editar</button>
-                            <label class="${btn} inline-block">📸 Foto<input type="file" accept="image/*" class="sr-only" onchange="editPlayerPhotoByHost('${p.id}', event)" /></label>
+                            <button type="button" onclick="toggleHostPlayerEditor('${p.id}')" class="${btn}">✏️ Editar</button>
+                            <label class="${btn} inline-block">📸 Editar foto<input type="file" accept="image/*" class="sr-only" onchange="editPlayerPhotoByHost('${p.id}', event)" /></label>
                           </div>
+                          ${hostEditingPlayerId === p.id ? `
+                          <div class="rounded-3xl bg-[#100c24] border border-white/15 p-4 space-y-3">
+                            <div class="flex items-center gap-3">${renderAvatar(p, 'w-20 h-20 text-xl')}
+                              <div class="flex flex-wrap gap-2">
+                                <label class="${btn} inline-block">📸 Tomar foto<input type="file" accept="image/*" capture="user" class="sr-only" onchange="editPlayerPhotoByHost('${p.id}', event)" /></label>
+                                <label class="${btn} inline-block">🖼️ Elegir foto<input type="file" accept="image/*" class="sr-only" onchange="editPlayerPhotoByHost('${p.id}', event)" /></label>
+                              </div>
+                            </div>
+                            <label class="block text-sm font-bold text-white">Nombre</label>
+                            <input id="hostEditName-${p.id}" type="text" value="${escapeHtml(p.name)}" class="w-full px-4 py-3 rounded-2xl bg-black/60 border border-white/20 text-base text-white" />
+                            <label class="block text-sm font-bold text-white">Cuarto (solo La Jefa puede cambiarlo)</label>
+                            <div class="flex gap-2">
+                              <button type="button" onclick="hostEditRoomDraft='luna'; renderEverything();" class="px-4 py-2.5 rounded-full text-sm font-black cursor-pointer ${hostEditRoomDraft === 'luna' ? 'bg-amber-400 text-black' : 'bg-slate-800 text-white border border-white/25'}">🌙 Luna</button>
+                              <button type="button" onclick="hostEditRoomDraft='sol'; renderEverything();" class="px-4 py-2.5 rounded-full text-sm font-black cursor-pointer ${hostEditRoomDraft === 'sol' ? 'bg-amber-400 text-black' : 'bg-slate-800 text-white border border-white/25'}">☀️ Sol</button>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                              <button type="button" onclick="saveHostPlayerEditor('${p.id}')" class="px-5 py-3 rounded-full bg-amber-400 text-black text-base font-black cursor-pointer">Guardar cambios</button>
+                              <button type="button" onclick="eliminatePlayerByHost('${p.id}')" class="px-5 py-3 rounded-full bg-rose-950/80 border border-rose-400/60 text-white text-base font-black cursor-pointer">Retirar del juego</button>
+                            </div>
+                          </div>` : ''}
                         </div>`;
                       }).join('')
                 }
@@ -2286,7 +2308,7 @@
 
             <!-- Bitácora Secreta del Confesionario -->
             <div class="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-3">
-              <h3 class="font-display text-lg font-black gold-text">Bitácora Secreta del Confesionario (Semana ${roomData.week})</h3>
+              <h3 class="font-display text-xl font-black gold-text uppercase">Bitácora Secreta del Confesionario · Semana ${roomData.week}</h3>
               ${
                 weekVotes.length === 0
                   ? `<p class="text-xs text-slate-400">Aún no se han emitido votos secretos en la Semana ${roomData.week}.</p>`
@@ -2315,11 +2337,11 @@
                 <div class="flex items-center gap-2 flex-wrap">
                   ${
                     activePlayersForDirector.length > 0
-                      ? `<button type="button" onclick="startFullGalaSequence()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-rose-500 text-black font-black text-xs shadow cursor-pointer">🎬 Gala Completa (Todos)</button>`
+                      ? `<button type="button" onclick="startFullGalaSequence()" class="px-5 py-3.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-white font-black text-base shadow cursor-pointer">🎬 Gala Completa (Todos)</button>`
                       : ''
                   }
-                  <button type="button" onclick="playFullDuelAnnouncements()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-rose-500 text-white font-black text-xs shadow cursor-pointer">⚔️ Duelos Completos (Todos)</button>
-                  <button type="button" onclick="resetGalaVideoScreen(); setView('gala');" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 cursor-pointer">⏹️ Limpiar Pantalla Gala</button>
+                  <button type="button" onclick="playFullDuelAnnouncements()" class="px-5 py-3.5 rounded-full bg-gradient-to-r from-purple-600 to-fuchsia-500 text-white font-black text-base shadow cursor-pointer">⚔️ Duelos Completos (Todos)</button>
+                  <button type="button" onclick="resetGalaVideoScreen(); setView('gala');" class="px-5 py-3.5 rounded-full bg-slate-700 border border-slate-400/50 text-base font-black text-white cursor-pointer">⏹️ Limpiar Pantalla Gala</button>
                 </div>
               </div>
 
@@ -2597,6 +2619,29 @@
         broadcastJefaLine(text);
         speakJefaText(text);
         showToast(`🏆 ${p.name} ha sido coronado.`, 'success');
+      };
+
+      window.toggleHostPlayerEditor = function (playerId) {
+        const p = players.find((item) => item.id === playerId);
+        if (!p) return;
+        hostEditingPlayerId = hostEditingPlayerId === playerId ? null : playerId;
+        hostEditRoomDraft = p.room;
+        renderEverything();
+      };
+
+      window.saveHostPlayerEditor = function (playerId) {
+        const p = players.find((item) => item.id === playerId);
+        if (!p) return;
+        const input = document.getElementById(`hostEditName-${playerId}`);
+        const clean = input ? input.value.trim() : '';
+        if (clean) p.name = clean.slice(0, 40);
+        if (['luna', 'sol'].includes(hostEditRoomDraft)) p.room = hostEditRoomDraft;
+        p.updatedAt = Date.now();
+        hostEditingPlayerId = null;
+        saveLocalState();
+        broadcastSnapshot();
+        renderEverything();
+        showToast(`✅ Cambios de ${p.name} guardados en todos los celulares.`, 'success');
       };
 
       window.editPlayerByHost = function (playerId) {
