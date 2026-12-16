@@ -1070,9 +1070,13 @@
           }
 
           let finished = false;
+          const keepAlive = setInterval(() => {
+            try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (_) {}
+          }, 4000);
           const finishOnce = () => {
             if (finished) return;
             finished = true;
+            clearInterval(keepAlive);
             activeJefaUtterance = null;
             if (tokenAtStart === galaSequenceToken && typeof onFinishCallback === 'function') {
               onFinishCallback();
@@ -1084,14 +1088,14 @@
           activeJefaUtterance = utterance;
 
           utterance.onend = () => {
-            galaVideoTimers.push(setTimeout(finishOnce, 350));
+            galaVideoTimers.push(setTimeout(finishOnce, 180));
           };
           utterance.onerror = () => {
             galaVideoTimers.push(setTimeout(finishOnce, 600));
           };
 
           // Respaldo de seguridad por si algún navegador móvil no dispara onend
-          const estimatedMs = Math.max(2200, textToSpeak.length * 95 + 1400);
+          const estimatedMs = Math.min(5200, Math.max(1900, textToSpeak.length * 68 + 850));
           galaVideoTimers.push(setTimeout(finishOnce, estimatedMs));
 
           galaVideoTimers.push(
@@ -1213,7 +1217,7 @@
         renderEverything();
         playGalaSoundCue('heartbeat');
 
-        speakAsLaJefa(`Habitantes... ${target.name}, escucha con atención.`, () => {
+        speakAsLaJefa(`¡Habitantes, atención! ${target.name}, escucha con atención.`, () => {
           galaSceneState.step = 2;
           galaSceneState.headline = `${target.name.toUpperCase()}... TÚ...`;
           galaSceneState.verdictBadge = 'MOMENTO DE LA VERDAD EN VIVO...';
@@ -2545,7 +2549,9 @@
           window.speechSynthesis.speak(utterance);
           // Respaldo si el navegador no dispara onend.
           clearTimeout(duelSpeechTimer);
-          duelSpeechTimer = setTimeout(() => finish(false), Math.max(3500, next.text.length * 110 + 1800));
+          const keepAlive = setInterval(() => { try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (_) {} }, 4000);
+          setTimeout(() => clearInterval(keepAlive), Math.min(9000, Math.max(2600, next.text.length * 78 + 1100)));
+          duelSpeechTimer = setTimeout(() => finish(false), Math.min(9000, Math.max(2600, next.text.length * 78 + 1100)));
         } catch (_) { finish(true); }
       }
       function syncDuelAnnouncements() {
