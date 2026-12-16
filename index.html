@@ -1229,7 +1229,13 @@
             const begin = () => {
               try { audio.currentTime = startAt; } catch (_) {}
               audio.play().then(() => {
-                setTimeout(() => { try { audio.pause(); } catch (_) {} playNext(); }, (duration + 0.12) * 1000);
+                let advanced = false;
+                const advance = () => { if (!advanced) { advanced = true; try { audio.pause(); } catch (_) {} playNext(); } };
+                const check = setInterval(() => {
+                  if (generation !== jefaSpeechGeneration || done) { clearInterval(check); return; }
+                  if (audio.currentTime >= startAt + duration - 0.05) { clearInterval(check); advance(); }
+                }, 120);
+                setTimeout(() => { clearInterval(check); advance(); }, (duration + 2.5) * 1000);
               }).catch(speakWithPhoneVoice);
             };
             if (!audio.src || !audio.src.includes('voz-la-jefa.mp3')) {
@@ -1291,7 +1297,7 @@
         };
         activeJefaUtterance = { text: textToSpeak };
         // Respaldo garantizado: la secuencia avanza aunque el audio falle.
-        galaVideoTimers.push(setTimeout(finishOnce, Math.min(8000, Math.max(3000, textToSpeak.length * 95 + 2200))));
+        galaVideoTimers.push(setTimeout(finishOnce, Math.min(20000, Math.max(9000, textToSpeak.length * 170 + 7000))));
         speakJefaText(textToSpeak, () => {
           galaVideoTimers.push(setTimeout(finishOnce, 250));
         });
@@ -2296,6 +2302,7 @@
                       ? `<button type="button" onclick="startFullGalaSequence()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-rose-500 text-black font-black text-xs shadow cursor-pointer">🎬 Gala Completa (Todos)</button>`
                       : ''
                   }
+                  <button type="button" onclick="playFullDuelAnnouncements()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-rose-500 text-white font-black text-xs shadow cursor-pointer">⚔️ Duelos Completos (Todos)</button>
                   <button type="button" onclick="resetGalaVideoScreen(); setView('gala');" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 cursor-pointer">⏹️ Limpiar Pantalla Gala</button>
                 </div>
               </div>
@@ -2316,13 +2323,13 @@
                             </div>
                           </div>
                           <div class="flex items-center gap-1.5 flex-wrap">
-                            <button type="button" onclick="startNominationRevealVideo('${p.id}', null)" class="px-3 py-1.5 rounded-xl bg-purple-500/25 hover:bg-purple-500/40 border border-purple-400/45 text-[11px] font-black text-purple-100 cursor-pointer">
+                            <button type="button" onclick="startNominationRevealVideo('${p.id}', null)" class="px-3 py-2 rounded-xl bg-purple-700 border border-purple-300 text-xs font-black text-white cursor-pointer">
                               🎙️ La Jefa Revela
                             </button>
-                            <button type="button" onclick="startNominationRevealVideo('${p.id}', true)" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-[11px] font-bold text-amber-200 cursor-pointer">
+                            <button type="button" onclick="startNominationRevealVideo('${p.id}', true)" class="px-3 py-2 rounded-xl bg-amber-600 border border-amber-300 text-xs font-black text-white cursor-pointer">
                               ⚠️ Video Nominado
                             </button>
-                            <button type="button" onclick="startNominationRevealVideo('${p.id}', false)" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-[11px] font-bold text-emerald-200 cursor-pointer">
+                            <button type="button" onclick="startNominationRevealVideo('${p.id}', false)" class="px-3 py-2 rounded-xl bg-emerald-700 border border-emerald-300 text-xs font-black text-white cursor-pointer">
                               ✅ Video No Nominado
                             </button>
                             ${
