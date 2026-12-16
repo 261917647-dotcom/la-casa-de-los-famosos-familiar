@@ -1240,6 +1240,25 @@
         });
       }
 
+
+      function showJefaListenButton(text) {
+        let btn = document.getElementById('jefaListenBtn');
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.id = 'jefaListenBtn';
+          btn.type = 'button';
+          btn.textContent = '🔊 Escuchar a La Jefa';
+          btn.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:9999;padding:14px 22px;border-radius:999px;border:2px solid #fbbf24;background:linear-gradient(90deg,#f43f5e,#f59e0b);color:#000;font-weight:900;font-size:16px;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer';
+          document.body.appendChild(btn);
+        }
+        btn.onclick = () => {
+          const audio = new Audio(`https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=es-MX&q=${encodeURIComponent(String(text).slice(0, 180))}`);
+          audio.playbackRate = 0.9;
+          audio.play().then(() => btn.remove()).catch(() => showToast('Toca otra vez para escuchar a La Jefa.', 'info'));
+        };
+        btn.style.display = 'block';
+      }
+
       function speakJefaText(text, onDone) {
         const generation = ++jefaSpeechGeneration;
         let done = false;
@@ -1306,11 +1325,10 @@
         // Texto libre escrito por La Jefa: voz femenina natural en línea, grave,
         // reproducida directo con el toque, nunca la voz del teléfono.
         try {
-          const audio = activeJefaAudio || new Audio();
+          const audio = new Audio();
           activeJefaAudio = audio;
           audio.volume = 1;
-          try { audio.preservesPitch = false; } catch (_) {}
-          audio.playbackRate = 0.82;
+          audio.playbackRate = 0.9;
           const chunks = String(text).match(/.{1,180}(\s|$)/g) || [String(text)];
           let ci = 0;
           const playChunk = () => {
@@ -1321,8 +1339,8 @@
             audio.src = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=es-MX&q=${encodeURIComponent(chunks[ci].trim())}`;
             const playPromise = audio.play();
             if (playPromise) playPromise.catch(() => {
-              audio.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es-MX&q=${encodeURIComponent(chunks[ci].trim())}`;
-              audio.play().catch(finish);
+              showJefaListenButton(text);
+              finish();
             });
           };
           playChunk();
