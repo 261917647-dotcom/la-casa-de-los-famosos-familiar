@@ -1344,7 +1344,8 @@
             });
           };
           playChunk();
-        } catch (_) { finish(); }
+          showJefaListenButton(text);
+        } catch (_) { showJefaListenButton(text); finish(); }
         return finish;
       }
 
