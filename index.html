@@ -1043,7 +1043,6 @@
       function stopJefaNeuralSpeech() {
         jefaSpeechGeneration++;
         try { activeJefaAudio?.pause(); } catch (_) {}
-        activeJefaAudio = null;
         try { activeJefaWs?.close(); } catch (_) {}
         activeJefaWs = null;
       }
@@ -1090,6 +1089,8 @@
       }
 
       // Habla con la voz natural de La Jefa; si no hay conexión, usa la del celular.
+      // Se reutiliza un solo reproductor para que el celular no bloquee el audio
+      // de las frases siguientes de la gala.
       function speakJefaText(text, onDone) {
         const generation = ++jefaSpeechGeneration;
         let done = false;
@@ -1105,16 +1106,31 @@
             setTimeout(finish, Math.min(9000, Math.max(2600, text.length * 85 + 1200)));
           } catch (_) { finish(); }
         };
-        edgeTtsAudioUrl(text)
-          .then((audioUrl) => {
-            if (generation !== jefaSpeechGeneration) { URL.revokeObjectURL(audioUrl); return; }
-            const audio = new Audio(audioUrl);
-            activeJefaAudio = audio;
-            audio.onended = () => { URL.revokeObjectURL(audioUrl); finish(); };
-            audio.onerror = () => { URL.revokeObjectURL(audioUrl); fallback(); };
-            audio.play().catch(fallback);
-          })
-          .catch(fallback);
+        const chunks = [];
+        let rest = String(text).trim();
+        while (rest.length > 180) {
+          const cut = Math.max(rest.lastIndexOf('. ', 180), rest.lastIndexOf(', ', 180), rest.lastIndexOf(' ', 180));
+          chunks.push(rest.slice(0, cut + 1).trim());
+          rest = rest.slice(cut + 1).trim();
+        }
+        if (rest) chunks.push(rest);
+        let index = 0;
+        const playChunk = () => {
+          if (generation !== jefaSpeechGeneration || done) return;
+          if (index >= chunks.length) { finish(); return; }
+          const chunk = chunks[index++];
+          if (!activeJefaAudio) activeJefaAudio = new Audio();
+          const audio = activeJefaAudio;
+          audio.onended = playChunk;
+          audio.onerror = fallback;
+          audio.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es-MX&q=${encodeURIComponent(chunk)}`;
+          audio.playbackRate = 0.92;
+          try { audio.preservesPitch = false; } catch (_) {}
+          const watchdog = setTimeout(() => { if (generation === jefaSpeechGeneration && !done && audio.paused) fallback(); }, 6000);
+          audio.onplaying = () => clearTimeout(watchdog);
+          audio.play().catch(fallback);
+        };
+        playChunk();
         return finish;
       }
 
